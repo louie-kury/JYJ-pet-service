@@ -27,7 +27,13 @@ public class ListVaccinationsAdapter implements ListVaccinationsPort {
                 .append("deletedAt", null);
             Document pet = mongo.getCollection("pets")
                 .find(filter)
-                .projection(new Document("vaccinations", 1))
+                .projection(new Document("_id", 0)
+                    .append("vaccinations.vaccinationId", 1)
+                    .append("vaccinations.vaccineNameId", 1)
+                    .append("vaccinations.vaccineName", 1)
+                    .append("vaccinations.vaccinatedOn", 1)
+                    .append("vaccinations.nextVaccinationOn", 1)
+                    .append("vaccinations.deletedAt", 1))
                 .first();
             if (pet == null) {
                 return Optional.empty();

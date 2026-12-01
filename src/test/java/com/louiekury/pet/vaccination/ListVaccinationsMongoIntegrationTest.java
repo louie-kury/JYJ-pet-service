@@ -6,10 +6,16 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.louiekury.pet.shared.exception.BusinessException;
 import com.louiekury.pet.vaccination.adapter.out.persistence.ListVaccinationsAdapter;
 import com.louiekury.pet.vaccination.application.ListVaccinationsService;
+import com.mongodb.ConnectionString;
+import com.mongodb.MongoClientSettings;
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;
+import com.mongodb.event.CommandListener;
+import com.mongodb.event.CommandSucceededEvent;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
+import org.bson.BsonDocument;
 import org.bson.Document;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -19,14 +25,29 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 class ListVaccinationsMongoIntegrationTest {
     @Test
     void readsOnlyLiveVaccinationsOfOwnedLivePet() {
-        try (MongoClient client = MongoClients.create(System.getenv("PET_TEST_MONGODB_URI"))) {
+        AtomicReference<BsonDocument> findResult = new AtomicReference<>();
+        MongoClientSettings settings = MongoClientSettings.builder()
+            .applyConnectionString(new ConnectionString(System.getenv("PET_TEST_MONGODB_URI")))
+            .addCommandListener(new CommandListener() {
+                @Override
+                public void commandSucceeded(CommandSucceededEvent event) {
+                    if (event.getCommandName().equals("find")) {
+                        findResult.set(event.getResponse());
+                    }
+                }
+            })
+            .build();
+        try (MongoClient client = MongoClients.create(settings)) {
             String databaseName = "vaccination_list_test_" + UUID.randomUUID().toString().replace("-", "");
             MongoTemplate mongo = new MongoTemplate(client, databaseName);
             try {
                 Document live = new Document("vaccinationId", "v1")
                     .append("vaccineNameId", "name1")
                     .append("vaccineName", "광견병")
-                    .append("vaccinatedOn", "2024-01-01");
+                    .append("vaccinatedOn", "2024-01-01")
+                    .append("nextVaccinationOn", "2025-01-01")
+                    .append("memo", "상세 메모")
+                    .append("hospitalName", "동물병원");
                 Document deleted = new Document(live)
                     .append("vaccinationId", "v2")
                     .append("deletedAt", new java.util.Date());
@@ -39,8 +60,13 @@ class ListVaccinationsMongoIntegrationTest {
                     .append("vaccinations", List.of(live)));
                 var service = new ListVaccinationsService(new ListVaccinationsAdapter(mongo));
                 var result = service.getVaccinations("pet", "owner", 0, 4);
+                var returnedEntries = findResult.get().getDocument("cursor").getArray("firstBatch")
+                    .get(0).asDocument().getArray("vaccinations");
+                assertThat(returnedEntries.get(0).asDocument()).doesNotContainKeys("memo", "hospitalName");
+                assertThat(returnedEntries.get(1).asDocument()).containsKey("deletedAt");
                 assertThat(result.getContent()).hasSize(1);
                 assertThat(result.getContent().get(0).getVaccineName()).isEqualTo("광견병");
+                assertThat(result.getContent().get(0).getNextVaccinationOn()).hasToString("2025-01-01");
                 assertThatThrownBy(() -> service.getVaccinations("pet", "other", 0, 4))
                     .isInstanceOf(BusinessException.class);
                 assertThatThrownBy(() -> service.getVaccinations("deleted", "owner", 0, 4))
