@@ -97,3 +97,13 @@ Atlas DB 사용자의 접근 권한과 네트워크 접근 설정을 준비해�
 기본 실행은 읽기 전용 사전 확인이며 `CATALOG_PLAN`만 출력합니다. `apply`는 MySQL 기준 데이터를 먼저 커밋하고 MongoDB의 동물·등록 스냅샷 참조를 갱신합니다. 두 DB를 함께 롤백하지 않으므로 중단 시 서비스를 시작하지 말고 원인을 확인한 뒤 동일 명령을 재실행합니다. 완료 후 데이터와 API를 확인한 다음에 서비스를 시작합니다. `dog`·`cat` 등 기존 ID는 UUID로 바뀌므로 클라이언트와 연동 데이터도 함께 전환해야 합니다. MySQL에서 `SELECT uuid, name FROM species`와 `SELECT uuid, species_id, name FROM breed`로 전환된 기준 ID를 확인할 수 있습니다. 현재 서비스에는 종 목록 조회 API가 구현되어 있지 않습니다. 상세 내용은 `docs/adr/0004-species-breed-mysql.md`를 참고합니다.
 
 실제 미디어 서비스 연동은 아직 구현하지 않았습니다.
+
+## 예방접종 이력 등록
+
+`POST /api/pets/{petId}/vaccinations`는 auth-service가 발급한 Bearer 토큰을 검증하고, 현재 소유자이며 삭제되지 않은 반려동물에 접종 이력을 등록합니다. 인증되지 않은 요청은 401, 타인·없는·삭제된 동물은 404입니다. 임의 사용자 ID 헤더는 사용하지 않습니다.
+
+요청 예시: `{"vaccineNameId":"<접종명 UUID>","vaccinatedOn":"2026-11-01","nextVaccinationOn":null,"doseNumber":null,"hospitalName":null,"memo":null}`. 접종명 ID와 접종일은 필수이며 다른 필드는 생략하거나 null로 둘 수 있습니다. 날짜는 `YYYY-MM-DD`입니다. 이는 D12 확정 전 임시 입력 기준이며 차수·날짜의 추가 범위는 아직 정하지 않았습니다. 접종명은 MySQL에서 확인하고 등록 당시의 ID와 이름을 MongoDB의 해당 반려동물 문서에 함께 저장합니다. 표시명 보존은 D18 확정 전 임시 방식입니다. 없는 접종명은 404 `VACCINE_NAME_NOT_FOUND`, 접종명 DB 장애는 503 `VACCINE_QUERY_UNAVAILABLE`입니다.
+
+선택 헤더 `Idempotency-Key`는 영문·숫자·`_ . : -`의 1~128자로 지정합니다. 같은 보호자와 동물에 같은 키와 동일한 요청을 재전송하면 처음의 201 응답을 반환하며, 요청 내용이 다르면 409 `IDEMPOTENCY_CONFLICT`입니다. 키 없이 보낸 요청은 각각 별도로 등록됩니다. 재시도 결과는 동물 문서에 보관하며 현재 만료 정책은 없습니다.
+
+성공은 201과 등록 이력을 반환합니다. 이력 조회 API가 아직 없어 Location은 반환하지 않습니다. 이력은 동물 문서에 포함되므로 MongoDB의 문서 크기 제한에 영향을 받으며 추후 이력 규모와 조회·수정 정책에 따라 저장 구조를 재검토해야 합니다. 접종명 변경·삭제와 이력 저장 사이에는 서로 다른 DB에 걸친 원자적 보장이 없습니다.
