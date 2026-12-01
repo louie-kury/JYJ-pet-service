@@ -53,7 +53,8 @@ public class UpdatePetService implements UpdatePetUseCase {
 
             String speciesId = (String) changes.getOrDefault("speciesId", old.getSpeciesId());
             PetSpecies species = speciesPort.getPetSpecies(speciesId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.VALIDATION_ERROR));
+                .orElseThrow(() -> new BusinessException(changes.containsKey("speciesId")
+                    ? ErrorCode.VALIDATION_ERROR : ErrorCode.REFERENCE_DATA_UNAVAILABLE));
             String breedId = (String) changes.getOrDefault("breedId", old.getBreedId());
             require(breedId == null || !breedId.isBlank());
 

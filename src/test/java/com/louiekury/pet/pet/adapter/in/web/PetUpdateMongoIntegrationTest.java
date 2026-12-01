@@ -233,6 +233,29 @@ class PetUpdateMongoIntegrationTest {
         assertThat(stored("pet-1")).isEqualTo(before);
     }
 
+    @Test
+    void missingSpeciesWithBreedDistinguishesOmittedAndExplicitSpecies() throws Exception {
+        mongo.getCollection("pets").updateOne(new Document("_id", "pet-1"),
+            new Document("$set", new Document("speciesId", "missing").append("breedId", "old-breed")));
+        Document before = stored("pet-1");
+        var species = com.louiekury.pet.pet.support.CatalogFixtures.species();
+        var breeds = com.louiekury.pet.pet.support.CatalogFixtures.noBreeds();
+        var service = new UpdatePetService(new PetUpdatePersistenceAdapter(mongo, species, breeds), breeds, species,
+            Clock.fixed(Instant.parse("2026-11-25T00:00:00Z"), ZoneOffset.UTC));
+        var controller = new PetUpdateController(new PetWebAdapter(mock(CreatePetUseCase.class),
+            mock(GetPetsUseCase.class), service, mock(com.louiekury.pet.pet.application.port.in.GetPetUseCase.class)));
+        var localMvc = MockMvcBuilders.standaloneSetup(controller).setMessageConverters(RequestTestConverter.create())
+            .setControllerAdvice(new GlobalExceptionHandler())
+            .defaultRequest(patch("/").requestAttr(PetRegistrationAuthInterceptor.CAREGIVER_ID, "owner-a")).build();
+        localMvc.perform(patch("/api/pets/pet-1").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"변경\"}"))
+            .andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.code").value("REFERENCE_DATA_UNAVAILABLE"));
+        localMvc.perform(patch("/api/pets/pet-1").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"speciesId\":\"missing\"}"))
+            .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+        assertThat(stored("pet-1")).isEqualTo(before);
+    }
+
     private Document stored(String id) { return mongo.getCollection("pets").find(new Document("_id", id)).first(); }
     private Document pet(String id) {
         return new Document("_id", id).append("caregiverId", "owner-a").append("name", "루이")

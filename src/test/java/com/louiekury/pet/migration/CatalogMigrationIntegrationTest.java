@@ -16,6 +16,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -26,6 +28,7 @@ class CatalogMigrationIntegrationTest {
     private String mysqlUrl;
     private MongoClient client;
     private MongoDatabase mongo;
+    private String lastOutput;
 
     @BeforeEach
     void setup() throws Exception {
@@ -137,6 +140,59 @@ class CatalogMigrationIntegrationTest {
         assertThat(mongo.getCollection("pets").find().first().getString("speciesId")).isEqualTo("dog");
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"missing", "null"})
+    void missingOrNullBreedsAreEmpty(String shape) throws Exception {
+        var update = shape.equals("missing") ? new Document("$unset", new Document("breeds", ""))
+            : new Document("$set", new Document("breeds", null));
+        mongo.getCollection("pet_species").updateOne(new Document("_id", "cat"), update);
+        mongo.getCollection("pets").insertOne(new Document("_id", "pet-2").append("speciesId", "cat"));
+        assertThat(run("plan")).isZero();
+        assertThat(run("apply")).isZero();
+        assertThat(UUID.fromString(mongo.getCollection("pets").find(new Document("_id", "pet-2"))
+            .first().getString("speciesId"))).isNotNull();
+    }
+
+    @Test
+    void malformedBreedListIsRejected() throws Exception {
+        mongo.getCollection("pet_species").updateOne(new Document("_id", "cat"),
+            new Document("$set", new Document("breeds", "invalid")));
+        assertThat(run("plan")).isNotZero();
+        assertThat(count("species")).isZero();
+    }
+
+    @Test
+    void missingBreedListStillRejectsAReferencedBreed() throws Exception {
+        mongo.getCollection("pet_species").updateOne(new Document("_id", "dog"),
+            new Document("$unset", new Document("breeds", "")));
+        assertThat(run("plan")).isNotZero();
+        assertThat(count("species")).isZero();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"푸들", "POODLE"})
+    void planRejectsBreedNamesConflictingUnderMysqlCollation(String secondName) throws Exception {
+        String firstName = secondName.equals("푸들") ? "푸들" : "poodle";
+        mongo.getCollection("pet_species").updateOne(new Document("_id", "dog"), new Document("$set",
+            new Document("breeds", List.of(new Document("breedId", "poodle").append("name", firstName),
+                new Document("breedId", "other").append("name", secondName)))));
+        assertThat(run("plan")).isNotZero();
+        assertThat(lastOutput).contains("중복된 품종 이름");
+        assertThat(count("species")).isZero();
+        assertThat(count("breed")).isZero();
+        assertThat(mongo.getCollection("pets").find(new Document("_id", "pet-1")).first()
+            .getString("speciesId")).isEqualTo("dog");
+    }
+
+    @Test
+    void sameBreedNameInDifferentSpeciesIsAllowed() throws Exception {
+        mongo.getCollection("pet_species").updateOne(new Document("_id", "cat"), new Document("$set",
+            new Document("breeds", List.of(new Document("breedId", "other").append("name", "푸들")))));
+        assertThat(run("plan")).isZero();
+        assertThat(run("apply")).isZero();
+        assertThat(count("breed")).isEqualTo(2);
+    }
+
     private long count(String table) throws Exception {
         try (Connection sql = DriverManager.getConnection(mysqlUrl, "root", "");
                 var statement = sql.createStatement(); var rows = statement.executeQuery("SELECT COUNT(*) FROM " + table)) {
@@ -163,9 +219,7 @@ class CatalogMigrationIntegrationTest {
                 throw new AssertionError("이관 테스트 시간 초과");
             }
             int result = process.exitValue();
-            if (result != 0 && "plan".equals(command)) {
-                throw new AssertionError(Files.readString(output, StandardCharsets.UTF_8));
-            }
+            lastOutput = Files.readString(output, StandardCharsets.UTF_8);
             return result;
         } finally {
             Files.deleteIfExists(output);

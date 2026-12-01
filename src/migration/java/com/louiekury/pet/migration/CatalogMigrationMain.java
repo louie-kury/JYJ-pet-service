@@ -42,6 +42,9 @@ public final class CatalogMigrationMain {
                     System.out.println("CATALOG_MIGRATION_COMPLETE");
                 }
             }
+        } catch (CatalogProblem exception) {
+            System.err.println("CATALOG_MIGRATION_FAILED: " + exception.getMessage());
+            System.exit(1);
         } catch (Exception exception) {
             System.err.println("CATALOG_MIGRATION_FAILED: 설정·기존 데이터·참조 관계를 확인하세요. ("
                 + exception.getClass().getSimpleName() + ")");
@@ -67,6 +70,9 @@ public final class CatalogMigrationMain {
                 : text(species.get("name"));
             plan.addSpecies(legacyId, name);
             Object breeds = species.get("breeds");
+            if (breeds == null) {
+                continue;
+            }
             if (!(breeds instanceof List<?>)) {
                 throw new CatalogProblem("품종 목록이 올바르지 않습니다.");
             }
@@ -107,6 +113,32 @@ public final class CatalogMigrationMain {
     }
 
     private static void validateMysql(Connection sql, Plan plan) throws SQLException {
+        String characterSet;
+        String collation;
+        try (var query = sql.prepareStatement("SELECT CHARACTER_SET_NAME, COLLATION_NAME FROM information_schema.COLUMNS "
+                + "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'breed' AND COLUMN_NAME = 'name'");
+                var rows = query.executeQuery()) {
+            if (!rows.next()) throw new CatalogProblem("품종 이름 컬럼을 확인할 수 없습니다.");
+            characterSet = rows.getString(1);
+            collation = rows.getString(2);
+        }
+        if (characterSet == null || collation == null || !characterSet.matches("[A-Za-z0-9_]+")
+                || !collation.matches("[A-Za-z0-9_]+")) {
+            throw new CatalogProblem("품종 이름 비교 규칙을 확인할 수 없습니다.");
+        }
+        var candidates = plan.breeds.values().stream()
+            .map(item -> new Document("parent", item.parent).append("name", item.name)).toList();
+        String names = new Document("items", candidates).toJson();
+        String queryText = "SELECT 1 FROM JSON_TABLE(?, '$.items[*]' COLUMNS ("
+            + "parent VARCHAR(255) PATH '$.parent', name VARCHAR(255) PATH '$.name')) AS candidates "
+            + "GROUP BY BINARY parent, CONVERT(name USING " + characterSet + ") COLLATE " + collation
+            + " HAVING COUNT(*) > 1 LIMIT 1";
+        try (var query = sql.prepareStatement(queryText)) {
+            query.setString(1, names);
+            try (var rows = query.executeQuery()) {
+                if (rows.next()) throw new CatalogProblem("같은 종에 중복된 품종 이름이 있습니다.");
+            }
+        }
         for (Item item : plan.species.values()) {
             try (var query = sql.prepareStatement("SELECT uuid, name FROM species WHERE uuid = ? OR name = ?")) {
                 query.setString(1, item.uuid);

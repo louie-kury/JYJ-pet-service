@@ -89,8 +89,10 @@ public class PetUpdatePersistenceAdapter implements UpdatePetPort {
         if (breed == null) {
             return null;
         }
-        PetSpecies speciesData = speciesPort.getPetSpecies(species)
-            .orElseThrow(() -> new BusinessException(ErrorCode.REFERENCE_DATA_UNAVAILABLE));
+        PetSpecies speciesData = speciesPort.getPetSpecies(species).orElse(null);
+        if (speciesData == null) {
+            return null;
+        }
         String found = breedPort.getPetBreedBySpeciesAndId(speciesData, breed).map(PetBreed::getName).orElse(null);
         if (found != null) {
             return found;
