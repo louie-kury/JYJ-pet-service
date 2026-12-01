@@ -31,7 +31,7 @@ class ListVaccinationsMongoIntegrationTest {
             .addCommandListener(new CommandListener() {
                 @Override
                 public void commandSucceeded(CommandSucceededEvent event) {
-                    if (event.getCommandName().equals("find")) {
+                    if (event.getCommandName().equals("aggregate")) {
                         findResult.set(event.getResponse());
                     }
                 }
@@ -58,15 +58,31 @@ class ListVaccinationsMongoIntegrationTest {
                     .append("caregiverId", "owner")
                     .append("deletedAt", new java.util.Date())
                     .append("vaccinations", List.of(live)));
+                mongo.getCollection("pets").insertOne(new Document("_id", "empty")
+                    .append("caregiverId", "owner"));
                 var service = new ListVaccinationsService(new ListVaccinationsAdapter(mongo));
-                var result = service.getVaccinations("pet", "owner", 0, 4);
+                mongo.getCollection("pets").updateOne(new Document("_id", "pet"),
+                    new Document("$push", new Document("vaccinations", new Document(live)
+                        .append("vaccinationId", "v0"))));
+                var result = service.getVaccinations("pet", "owner", 0, 1);
                 var returnedEntries = findResult.get().getDocument("cursor").getArray("firstBatch")
-                    .get(0).asDocument().getArray("vaccinations");
+                    .get(0).asDocument().getArray("entries");
                 assertThat(returnedEntries.get(0).asDocument()).doesNotContainKeys("memo", "hospitalName");
-                assertThat(returnedEntries.get(1).asDocument()).containsKey("deletedAt");
+                assertThat(returnedEntries).hasSize(1);
                 assertThat(result.getContent()).hasSize(1);
+                assertThat(result.getContent().get(0).getVaccinationId()).isEqualTo("v0");
+                assertThat(result.getTotalElements()).isEqualTo(2);
+                assertThat(result.isHasNext()).isTrue();
                 assertThat(result.getContent().get(0).getVaccineName()).isEqualTo("광견병");
                 assertThat(result.getContent().get(0).getNextVaccinationOn()).hasToString("2025-01-01");
+                var last = service.getVaccinations("pet", "owner", 1, 1);
+                assertThat(last.getContent().get(0).getVaccinationId()).isEqualTo("v1");
+                assertThat(last.isHasNext()).isFalse();
+                assertThat(service.getVaccinations("pet", "owner", Integer.MAX_VALUE, 100).getContent()).isEmpty();
+                var empty = service.getVaccinations("empty", "owner", 0, 4);
+                assertThat(empty.getContent()).isEmpty();
+                assertThat(empty.getTotalElements()).isZero();
+                assertThat(empty.isHasNext()).isFalse();
                 assertThatThrownBy(() -> service.getVaccinations("pet", "other", 0, 4))
                     .isInstanceOf(BusinessException.class);
                 assertThatThrownBy(() -> service.getVaccinations("deleted", "owner", 0, 4))

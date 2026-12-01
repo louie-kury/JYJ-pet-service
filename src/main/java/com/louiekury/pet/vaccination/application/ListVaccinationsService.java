@@ -2,8 +2,6 @@ package com.louiekury.pet.vaccination.application;
 
 import com.louiekury.pet.shared.exception.BusinessException;
 import com.louiekury.pet.shared.exception.ErrorCode;
-import java.util.Comparator;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -21,25 +19,7 @@ public class ListVaccinationsService implements GetVaccinationsUseCase {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR);
         }
 
-        List<VaccinationSummary> entries = port.findOwned(petId, caregiverId)
-            .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND))
-            .stream()
-            .sorted(Comparator.comparing(VaccinationSummary::getVaccinatedOn).reversed()
-                .thenComparing(VaccinationSummary::getVaccinationId))
-            .toList();
-
-        int total = entries.size();
-        int from = (int) Math.min((long) page * size, total);
-        int to = (int) Math.min((long) from + size, total);
-        int pages = (int) (((long) total + size - 1) / size);
-
-        return VaccinationPage.of(
-            entries.subList(from, to),
-            page,
-            size,
-            total,
-            pages,
-            to < total
-        );
+        return port.findOwned(petId, caregiverId, page, size)
+            .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
     }
 }

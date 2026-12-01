@@ -16,6 +16,7 @@ import com.louiekury.pet.vaccination.adapter.in.web.ListVaccinationsWebAdapter;
 import com.louiekury.pet.vaccination.application.ListVaccinationsService;
 import com.louiekury.pet.vaccination.application.ListVaccinationsPort;
 import com.louiekury.pet.vaccination.application.VaccinationSummary;
+import com.louiekury.pet.vaccination.application.VaccinationPage;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -38,10 +39,16 @@ class ListVaccinationsServiceTest {
 
     @Test
     void scrollsStablePagesAndEnds() {
-        when(port.findOwned("pet", "owner")).thenReturn(Optional.of(List.of(
-            item("b", "2024-01-01"),
-            item("c", "2025-01-01"),
-            item("a", "2024-01-01")
+        when(port.findOwned("pet", "owner", 0, 2)).thenReturn(Optional.of(VaccinationPage.of(
+            List.of(item("c", "2025-01-01"), item("a", "2024-01-01")),
+            0, 2, 3, 2, true
+        )));
+        when(port.findOwned("pet", "owner", 1, 2)).thenReturn(Optional.of(VaccinationPage.of(
+            List.of(item("b", "2024-01-01")),
+            1, 2, 3, 2, false
+        )));
+        when(port.findOwned("pet", "owner", Integer.MAX_VALUE, 2)).thenReturn(Optional.of(VaccinationPage.of(
+            List.of(), Integer.MAX_VALUE, 2, 3, 2, false
         )));
         var first = service.getVaccinations("pet", "owner", 0, 2);
         assertThat(first.getContent())
@@ -60,7 +67,9 @@ class ListVaccinationsServiceTest {
 
     @Test
     void emptyAndMissingPetsAreDifferent() {
-        when(port.findOwned("pet", "owner")).thenReturn(Optional.of(List.of()));
+        when(port.findOwned("pet", "owner", 0, 4)).thenReturn(Optional.of(VaccinationPage.of(
+            List.of(), 0, 4, 0, 0, false
+        )));
         assertThat(service.getVaccinations("pet", "owner", 0, 4).getTotalPages()).isZero();
         assertThatThrownBy(() -> service.getVaccinations("pet", "other", 0, 4))
             .isInstanceOfSatisfying(BusinessException.class,
@@ -82,9 +91,8 @@ class ListVaccinationsServiceTest {
         var auth = mock(AuthenticatedMember.class);
         when(auth.require(null)).thenThrow(new BusinessException(ErrorCode.UNAUTHORIZED));
         when(auth.require("Bearer valid")).thenReturn("owner");
-        when(port.findOwned("pet", "owner")).thenReturn(Optional.of(List.of(
-            item("a", "2024-01-01"),
-            item("b", "2024-01-01")
+        when(port.findOwned("pet", "owner", 0, 1)).thenReturn(Optional.of(VaccinationPage.of(
+            List.of(item("a", "2024-01-01")), 0, 1, 2, 2, true
         )));
         var mvc = MockMvcBuilders.standaloneSetup(new ListVaccinationsController(new ListVaccinationsWebAdapter(service)))
             .addInterceptors(new PetRegistrationAuthInterceptor(auth))
