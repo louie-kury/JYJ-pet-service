@@ -11,7 +11,9 @@ import org.springframework.stereotype.Component;
 public class ListVaccinationsWebAdapter {
     private final GetVaccinationsUseCase useCase;
 
-    public ResponseEntity<ApiResponse<VaccinationListResponseDto>> getVaccinations(String petId, String caregiverId, int page, int size) {
-        return ResponseEntity.ok(ApiResponse.success(VaccinationListResponseDto.from(useCase.getVaccinations(petId, caregiverId, page, size))));
+    public ResponseEntity<ApiResponse<VaccinationListResponseDto>> getVaccinations(
+            String petId, String caregiverId, int page, int size) {
+        var result = useCase.getVaccinations(petId, caregiverId, page, size);
+        return ResponseEntity.ok(ApiResponse.success(VaccinationListResponseDto.from(result)));
     }
 }

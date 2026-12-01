@@ -68,6 +68,9 @@ class ListVaccinationsServiceTest {
         mvc.perform(get("/api/pets/pet/vaccinations")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/pets/pet/vaccinations").header("Authorization", "Bearer valid").param("size", "1"))
             .andExpect(status().isOk()).andExpect(jsonPath("$.data.content[0].vaccinationId").value("a"))
+            .andExpect(jsonPath("$.data.content[0].vaccineName.vaccineNameId").value("v"))
+            .andExpect(jsonPath("$.data.content[0].vaccineName.name").value("광견병"))
+            .andExpect(jsonPath("$.data.content[0].vaccinatedOn").value("2024-01-01"))
             .andExpect(jsonPath("$.data.hasNext").value(true));
         mvc.perform(get("/api/pets/pet/vaccinations").header("Authorization", "Bearer valid").param("size", "0"))
             .andExpect(status().isBadRequest());

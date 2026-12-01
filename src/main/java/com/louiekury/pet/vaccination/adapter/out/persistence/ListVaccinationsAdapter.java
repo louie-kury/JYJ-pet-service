@@ -22,17 +22,32 @@ public class ListVaccinationsAdapter implements ListVaccinationsPort {
     @Override
     public Optional<List<VaccinationSummary>> findOwned(String petId, String caregiverId) {
         try {
-            Document pet = mongo.getCollection("pets").find(new Document("_id", petId)
-                .append("caregiverId", caregiverId).append("deletedAt", null))
-                .projection(new Document("vaccinations", 1)).first();
-            if (pet == null) return Optional.empty();
+            Document filter = new Document("_id", petId)
+                .append("caregiverId", caregiverId)
+                .append("deletedAt", null);
+            Document pet = mongo.getCollection("pets")
+                .find(filter)
+                .projection(new Document("vaccinations", 1))
+                .first();
+            if (pet == null) {
+                return Optional.empty();
+            }
+
             List<Document> entries = pet.getList("vaccinations", Document.class, List.of());
-            return Optional.of(entries.stream().filter(entry -> entry.get("deletedAt") == null).map(entry -> {
-                String next = entry.getString("nextVaccinationOn");
-                return VaccinationSummary.of(entry.getString("vaccinationId"),
-                    entry.getString("vaccineNameId"), entry.getString("vaccineName"),
-                    LocalDate.parse(entry.getString("vaccinatedOn")), next == null ? null : LocalDate.parse(next));
-            }).toList());
+            List<VaccinationSummary> results = entries.stream()
+                .filter(entry -> entry.get("deletedAt") == null)
+                .map(entry -> {
+                    String next = entry.getString("nextVaccinationOn");
+                    return VaccinationSummary.of(
+                        entry.getString("vaccinationId"),
+                        entry.getString("vaccineNameId"),
+                        entry.getString("vaccineName"),
+                        LocalDate.parse(entry.getString("vaccinatedOn")),
+                        next == null ? null : LocalDate.parse(next)
+                    );
+                })
+                .toList();
+            return Optional.of(results);
         } catch (DataAccessException | MongoException e) {
             throw new BusinessException(ErrorCode.PET_QUERY_UNAVAILABLE, e);
         }
