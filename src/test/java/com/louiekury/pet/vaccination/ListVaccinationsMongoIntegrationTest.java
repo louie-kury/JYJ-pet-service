@@ -64,18 +64,25 @@ class ListVaccinationsMongoIntegrationTest {
                 mongo.getCollection("pets").updateOne(new Document("_id", "pet"),
                     new Document("$push", new Document("vaccinations", new Document(live)
                         .append("vaccinationId", "v0"))));
+                mongo.getCollection("pets").updateOne(new Document("_id", "pet"),
+                    new Document("$push", new Document("vaccinations", new Document(live)
+                        .append("vaccinationId", "v9")
+                        .append("vaccinatedOn", "2025-01-01"))));
                 var result = service.getVaccinations("pet", "owner", 0, 1);
                 var returnedEntries = findResult.get().getDocument("cursor").getArray("firstBatch")
                     .get(0).asDocument().getArray("entries");
                 assertThat(returnedEntries.get(0).asDocument()).doesNotContainKeys("memo", "hospitalName");
                 assertThat(returnedEntries).hasSize(1);
                 assertThat(result.getContent()).hasSize(1);
-                assertThat(result.getContent().get(0).getVaccinationId()).isEqualTo("v0");
-                assertThat(result.getTotalElements()).isEqualTo(2);
+                assertThat(result.getContent().get(0).getVaccinationId()).isEqualTo("v9");
+                assertThat(result.getTotalElements()).isEqualTo(3);
                 assertThat(result.isHasNext()).isTrue();
                 assertThat(result.getContent().get(0).getVaccineName()).isEqualTo("광견병");
                 assertThat(result.getContent().get(0).getNextVaccinationOn()).hasToString("2025-01-01");
-                var last = service.getVaccinations("pet", "owner", 1, 1);
+                var second = service.getVaccinations("pet", "owner", 1, 1);
+                assertThat(second.getContent().get(0).getVaccinationId()).isEqualTo("v0");
+                assertThat(second.isHasNext()).isTrue();
+                var last = service.getVaccinations("pet", "owner", 2, 1);
                 assertThat(last.getContent().get(0).getVaccinationId()).isEqualTo("v1");
                 assertThat(last.isHasNext()).isFalse();
                 assertThat(service.getVaccinations("pet", "owner", Integer.MAX_VALUE, 100).getContent()).isEmpty();
