@@ -1,5 +1,8 @@
 package com.louiekury.pet.vaccination.adapter.in.web;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import com.louiekury.pet.global.web.response.ApiResponse;
 import com.louiekury.pet.pet.adapter.in.web.PetRegistrationAuthInterceptor;
 import com.louiekury.pet.shared.exception.BusinessException;
@@ -21,16 +24,25 @@ import org.springframework.web.bind.annotation.RestController;
 import tools.jackson.databind.JsonNode;
 
 @RestController
+@SecurityRequirement(name = "bearerAuth")
 @RequiredArgsConstructor
 public class VaccinationController {
     private final CreateVaccinationService service;
     private static final Set<String> FIELDS = Set.of("vaccineNameId", "vaccinatedOn", "nextVaccinationOn",
         "doseNumber", "hospitalName", "memo");
 
+    @Operation(summary = "예방접종 이력 등록")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "입력 오류", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.louiekury.pet.global.config.ApiErrorSchema.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "인증 필요", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.louiekury.pet.global.config.ApiErrorSchema.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "반려동물 또는 접종명을 찾을 수 없음", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.louiekury.pet.global.config.ApiErrorSchema.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "멱등성 키 충돌", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.louiekury.pet.global.config.ApiErrorSchema.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "503", description = "인증 또는 저장 장애", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.louiekury.pet.global.config.ApiErrorSchema.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "성공")
     @PostMapping(value = "/api/pets/{petId}/vaccinations", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ApiResponse<CreateVaccinationService.Result>> create(@PathVariable String petId,
-            @RequestAttribute(PetRegistrationAuthInterceptor.CAREGIVER_ID) String caregiverId,
+            @Parameter(hidden = true) @RequestAttribute(PetRegistrationAuthInterceptor.CAREGIVER_ID) String caregiverId,
             @RequestHeader(value = "Idempotency-Key", required = false) String key,
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(required = true, content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = VaccinationRequestSchema.class)))
             @RequestBody JsonNode body) {
         if (!body.isObject()) throw invalid();
         body.propertyNames().forEach(name -> { if (!FIELDS.contains(name)) throw invalid(); });
