@@ -12,7 +12,12 @@ public class VaccineNameResponseDto {
     private final String vaccineNameId;
     private final String name;
 
-    public static VaccineNameResponseDto of(String vaccineNameId, String name) {
-        return VaccineNameResponseDto.builder().vaccineNameId(vaccineNameId).name(name).build();
+    public static VaccineNameResponseDto of(
+            String vaccineNameId,
+            String name) {
+        return VaccineNameResponseDto.builder()
+            .vaccineNameId(vaccineNameId)
+            .name(name)
+            .build();
     }
 }

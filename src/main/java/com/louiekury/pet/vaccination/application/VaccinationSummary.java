@@ -16,9 +16,18 @@ public class VaccinationSummary {
     private final LocalDate vaccinatedOn;
     private final LocalDate nextVaccinationOn;
 
-    public static VaccinationSummary of(String vaccinationId, String vaccineNameId, String vaccineName,
-            LocalDate vaccinatedOn, LocalDate nextVaccinationOn) {
-        return VaccinationSummary.builder().vaccinationId(vaccinationId).vaccineNameId(vaccineNameId)
-            .vaccineName(vaccineName).vaccinatedOn(vaccinatedOn).nextVaccinationOn(nextVaccinationOn).build();
+    public static VaccinationSummary of(
+            String vaccinationId,
+            String vaccineNameId,
+            String vaccineName,
+            LocalDate vaccinatedOn,
+            LocalDate nextVaccinationOn) {
+        return VaccinationSummary.builder()
+            .vaccinationId(vaccinationId)
+            .vaccineNameId(vaccineNameId)
+            .vaccineName(vaccineName)
+            .vaccinatedOn(vaccinatedOn)
+            .nextVaccinationOn(nextVaccinationOn)
+            .build();
     }
 }

@@ -19,9 +19,13 @@ public class VaccinationListResponseDto {
     private final boolean hasNext;
 
     public static VaccinationListResponseDto from(VaccinationPage result) {
-        return VaccinationListResponseDto.builder().content(result.getContent().stream().map(VaccinationListItemResponseDto::from).toList())
-            .page(result.getPage()).size(result.getSize()).totalElements(result.getTotalElements())
-            .totalPages(result.getTotalPages()).hasNext(result.isHasNext()).build();
+        return VaccinationListResponseDto.builder()
+            .content(result.getContent().stream().map(VaccinationListItemResponseDto::from).toList())
+            .page(result.getPage())
+            .size(result.getSize())
+            .totalElements(result.getTotalElements())
+            .totalPages(result.getTotalPages())
+            .hasNext(result.isHasNext())
+            .build();
     }
-
 }

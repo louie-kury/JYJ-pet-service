@@ -17,9 +17,20 @@ public class VaccinationPage {
     private final int totalPages;
     private final boolean hasNext;
 
-    public static VaccinationPage of(List<VaccinationSummary> content, int page, int size,
-            long totalElements, int totalPages, boolean hasNext) {
-        return VaccinationPage.builder().content(List.copyOf(content)).page(page).size(size)
-            .totalElements(totalElements).totalPages(totalPages).hasNext(hasNext).build();
+    public static VaccinationPage of(
+            List<VaccinationSummary> content,
+            int page,
+            int size,
+            long totalElements,
+            int totalPages,
+            boolean hasNext) {
+        return VaccinationPage.builder()
+            .content(List.copyOf(content))
+            .page(page)
+            .size(size)
+            .totalElements(totalElements)
+            .totalPages(totalPages)
+            .hasNext(hasNext)
+            .build();
     }
 }

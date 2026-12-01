@@ -33,6 +33,13 @@ public class ListVaccinationsService implements GetVaccinationsUseCase {
         int to = (int) Math.min((long) from + size, total);
         int pages = (int) (((long) total + size - 1) / size);
 
-        return VaccinationPage.of(entries.subList(from, to), page, size, total, pages, to < total);
+        return VaccinationPage.of(
+            entries.subList(from, to),
+            page,
+            size,
+            total,
+            pages,
+            to < total
+        );
     }
 }

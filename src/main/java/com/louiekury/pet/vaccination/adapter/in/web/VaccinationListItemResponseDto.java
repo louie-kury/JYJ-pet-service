@@ -17,8 +17,14 @@ public class VaccinationListItemResponseDto {
     private final LocalDate nextVaccinationOn;
 
     public static VaccinationListItemResponseDto from(VaccinationSummary result) {
-        return VaccinationListItemResponseDto.builder().vaccinationId(result.getVaccinationId())
-            .vaccineName(VaccineNameResponseDto.of(result.getVaccineNameId(), result.getVaccineName()))
-            .vaccinatedOn(result.getVaccinatedOn()).nextVaccinationOn(result.getNextVaccinationOn()).build();
+        return VaccinationListItemResponseDto.builder()
+            .vaccinationId(result.getVaccinationId())
+            .vaccineName(VaccineNameResponseDto.of(
+                result.getVaccineNameId(),
+                result.getVaccineName()
+            ))
+            .vaccinatedOn(result.getVaccinatedOn())
+            .nextVaccinationOn(result.getNextVaccinationOn())
+            .build();
     }
 }
