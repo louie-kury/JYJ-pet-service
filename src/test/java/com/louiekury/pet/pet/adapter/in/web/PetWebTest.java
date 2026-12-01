@@ -104,6 +104,8 @@ class PetWebTest {
         "{\"name\":\"루이\",\"speciesId\":\"dog\",\"sex\":\"MALE\",\"weight\":\"5.1\"}",
         "{\"name\":\"루이\",\"speciesId\":\"dog\",\"sex\":\"MALE\",\"isNeutered\":\"false\"}",
         "{\"name\":\"루이\",\"speciesId\":\"dog\",\"sex\":\"MALE\",\"basicVaccinationCompleted\":1}",
+        "{\"name\":\"루이\",\"speciesId\":\"dog\",\"sex\":\"MALE\",\"birth\":[2024,2,29]}",
+        "{\"name\":\"루이\",\"speciesId\":\"dog\",\"sex\":\"MALE\",\"birth\":\"2024-02-29T12:30:00\"}",
         "{\"name\":\"루이\",\"speciesId\":\"dog\",\"sex\":\"MALE\",\"birth\":\"2023-02-29\"}",
         "{\"name\":\"루이\",\"speciesId\":\"dog\",\"sex\":\"MALE\",\"birth\":\"2026-11-24\"}",
         "{\"name\":\"루이\",\"speciesId\":\"dog\",\"sex\":\"MALE\",\"birth\":\"2023-5-1\"}",

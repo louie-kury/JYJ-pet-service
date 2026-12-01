@@ -40,6 +40,7 @@ class PetUpdateAvailabilityTest {
         when(auth.require("Bearer valid")).thenReturn("owner-a");
         var mvc = MockMvcBuilders.standaloneSetup(new PetUpdateController(adapter))
             .addInterceptors(new PetRegistrationAuthInterceptor(auth))
+            .setMessageConverters(RequestTestConverter.create())
             .setControllerAdvice(new GlobalExceptionHandler()).build();
         mvc.perform(patch("/api/pets/pet-1").header("Authorization", "Bearer valid")
                 .header("X-User-Id", "attacker").contentType(MediaType.APPLICATION_JSON)
