@@ -33,36 +33,36 @@ class VaccinationTest {
     @Test void savesOwnerRecordWithNameSnapshot() {
         when(port.isOwnedPet("pet-1", "member-1")).thenReturn(true);
         when(port.findVaccineName("vaccine-1")).thenReturn(Optional.of(new CreateVaccinationService.VaccineName("vaccine-1", "광견병")));
-        when(port.saveIfOwned(any(), eq("member-1"))).thenReturn(true);
-        var result = service.create("pet-1", "member-1", request);
+        when(port.saveIfOwned(any(), eq("member-1"), isNull())).thenReturn(true);
+        var result = service.create("pet-1", "member-1", request, null);
         assertThat(result.vaccineName().name()).isEqualTo("광견병");
         assertThat(result.vaccinatedOn()).isEqualTo(LocalDate.parse("2026-11-01"));
-        verify(port).saveIfOwned(result, "member-1");
+        verify(port).saveIfOwned(result, "member-1", null);
     }
     @Test void responseTimestampMatchesMongoMillisecondPrecision() {
         var precise = new CreateVaccinationService(port, Clock.fixed(Instant.parse("2026-11-26T00:00:00.123456789Z"), ZoneOffset.UTC));
         when(port.isOwnedPet("pet-1", "member-1")).thenReturn(true);
         when(port.findVaccineName("vaccine-1")).thenReturn(Optional.of(new CreateVaccinationService.VaccineName("vaccine-1", "광견병")));
-        when(port.saveIfOwned(any(), eq("member-1"))).thenReturn(true);
-        assertThat(precise.create("pet-1", "member-1", request).createdAt()).isEqualTo(Instant.parse("2026-11-26T00:00:00.123Z"));
+        when(port.saveIfOwned(any(), eq("member-1"), isNull())).thenReturn(true);
+        assertThat(precise.create("pet-1", "member-1", request, null).createdAt()).isEqualTo(Instant.parse("2026-11-26T00:00:00.123Z"));
     }
     @Test void rejectsOtherOwnerBeforeLookingUpVaccine() {
-        assertCode(() -> service.create("pet-1", "other", request), ErrorCode.NOT_FOUND);
+        assertCode(() -> service.create("pet-1", "other", request, null), ErrorCode.NOT_FOUND);
         verify(port, never()).findVaccineName(any());
     }
     @Test void rejectsMissingVaccineWithoutSaving() {
         when(port.isOwnedPet("pet-1", "member-1")).thenReturn(true);
-        assertCode(() -> service.create("pet-1", "member-1", request), ErrorCode.VACCINE_NAME_NOT_FOUND);
-        verify(port, never()).saveIfOwned(any(), any());
+        assertCode(() -> service.create("pet-1", "member-1", request, null), ErrorCode.VACCINE_NAME_NOT_FOUND);
+        verify(port, never()).saveIfOwned(any(), any(), any());
     }
     @Test void rejectsPetDeletedBetweenCheckAndWrite() {
         when(port.isOwnedPet("pet-1", "member-1")).thenReturn(true);
         when(port.findVaccineName(any())).thenReturn(Optional.of(new CreateVaccinationService.VaccineName("vaccine-1", "광견병")));
-        assertCode(() -> service.create("pet-1", "member-1", request), ErrorCode.NOT_FOUND);
+        assertCode(() -> service.create("pet-1", "member-1", request, null), ErrorCode.NOT_FOUND);
     }
     @Test void rejectsMissingRequiredFields() {
-        assertCode(() -> service.create("pet-1", "member-1", new CreateVaccinationService.Request(null, LocalDate.now(), null, null, null, null)), ErrorCode.VALIDATION_ERROR);
-        assertCode(() -> service.create("pet-1", "member-1", new CreateVaccinationService.Request("v", null, null, null, null, null)), ErrorCode.VALIDATION_ERROR);
+        assertCode(() -> service.create("pet-1", "member-1", new CreateVaccinationService.Request(null, LocalDate.now(), null, null, null, null), null), ErrorCode.VALIDATION_ERROR);
+        assertCode(() -> service.create("pet-1", "member-1", new CreateVaccinationService.Request("v", null, null, null, null, null), null), ErrorCode.VALIDATION_ERROR);
         verifyNoInteractions(port);
     }
     @Test void webChecksIdentityAndRejectsMalformedFields() throws Exception {
@@ -82,6 +82,23 @@ class VaccinationTest {
             .andExpect(status().isBadRequest());
         verifyNoInteractions(port);
     }
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({
+        "vaccinatedOn,+10000-01-01", "vaccinatedOn,-0001-12-31", "vaccinatedOn,2023-02-29",
+        "nextVaccinationOn,+10000-01-01", "nextVaccinationOn,-0001-12-31", "nextVaccinationOn,2023-02-29"
+    })
+    void rejectsInvalidDateFormats(String field, String value) throws Exception {
+        var mvc = MockMvcBuilders.standaloneSetup(new VaccinationController(service))
+            .setControllerAdvice(new GlobalExceptionHandler())
+            .defaultRequest(post("/").requestAttr(PetRegistrationAuthInterceptor.CAREGIVER_ID, "member-1")).build();
+        String body = field.equals("vaccinatedOn")
+            ? "{\"vaccineNameId\":\"vaccine-1\",\"vaccinatedOn\":\"" + value + "\"}"
+            : "{\"vaccineNameId\":\"vaccine-1\",\"vaccinatedOn\":\"2024-02-29\",\"nextVaccinationOn\":\"" + value + "\"}";
+        mvc.perform(post("/api/pets/pet-1/vaccinations").contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+        verifyNoInteractions(port);
+    }
+
     private static void assertCode(org.assertj.core.api.ThrowableAssert.ThrowingCallable call, ErrorCode code) {
         assertThatThrownBy(call).isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getErrorCode()).isEqualTo(code));
     }

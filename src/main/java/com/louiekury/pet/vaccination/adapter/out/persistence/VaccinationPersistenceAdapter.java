@@ -6,6 +6,7 @@ import com.louiekury.pet.vaccination.application.CreateVaccinationService.Result
 import com.louiekury.pet.vaccination.application.CreateVaccinationService.VaccineName;
 import com.louiekury.pet.vaccination.application.VaccinationPort;
 import com.mongodb.MongoException;
+import java.time.LocalDate;
 import java.util.Date;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -45,7 +46,27 @@ public class VaccinationPersistenceAdapter implements VaccinationPort {
     }
 
     @Override
-    public boolean saveIfOwned(Result result, String caregiverId) {
+    public Optional<Result> findRequest(String petId, String caregiverId, String key) {
+        try {
+            Document filter = new Document("_id", petId).append("caregiverId", caregiverId).append("deletedAt", null);
+            Document match = new Document("caregiverId", caregiverId).append("key", key);
+            Document pet = mongo.getCollection("pets").find(filter)
+                .projection(new Document("vaccinationRequests", new Document("$elemMatch", match))).first();
+            if (pet == null || pet.getList("vaccinationRequests", Document.class) == null) return Optional.empty();
+            Document saved = pet.getList("vaccinationRequests", Document.class).get(0).get("response", Document.class);
+            String next = saved.getString("nextVaccinationOn");
+            return Optional.of(new Result(saved.getString("vaccinationId"), petId,
+                new VaccineName(saved.getString("vaccineNameId"), saved.getString("vaccineName")),
+                LocalDate.parse(saved.getString("vaccinatedOn")), next == null ? null : LocalDate.parse(next),
+                saved.getInteger("doseNumber"), saved.getString("hospitalName"), saved.getString("memo"),
+                saved.getDate("createdAt").toInstant(), saved.getDate("updatedAt").toInstant()));
+        } catch (DataAccessException | MongoException | IllegalArgumentException | NullPointerException e) {
+            throw new BusinessException(ErrorCode.PERSISTENCE_UNAVAILABLE, e);
+        }
+    }
+
+    @Override
+    public boolean saveIfOwned(Result result, String caregiverId, String key) {
         Document data = new Document("vaccinationId", result.vaccinationId())
             .append("vaccineNameId", result.vaccineName().vaccineNameId())
             .append("vaccineName", result.vaccineName().name())
@@ -55,8 +76,15 @@ public class VaccinationPersistenceAdapter implements VaccinationPort {
             .append("memo", result.memo()).append("createdAt", Date.from(result.createdAt()))
             .append("updatedAt", Date.from(result.updatedAt())).append("deletedAt", null);
         try {
-            return mongo.updateFirst(eligible(result.petId(), caregiverId), new Update().push("vaccinations", data), "pets")
-                .getMatchedCount() == 1;
+            Query query = eligible(result.petId(), caregiverId);
+            Update update = new Update().push("vaccinations", data);
+            if (key != null) {
+                query.addCriteria(Criteria.where("vaccinationRequests").not().elemMatch(
+                    Criteria.where("caregiverId").is(caregiverId).and("key").is(key)));
+                update.push("vaccinationRequests", new Document("caregiverId", caregiverId).append("key", key)
+                    .append("response", new Document(data)));
+            }
+            return mongo.updateFirst(query, update, "pets").getMatchedCount() == 1;
         } catch (DataAccessException | MongoException e) { throw new BusinessException(ErrorCode.PERSISTENCE_UNAVAILABLE, e); }
     }
 }

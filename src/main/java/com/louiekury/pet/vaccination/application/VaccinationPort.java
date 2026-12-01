@@ -5,5 +5,6 @@ import java.util.Optional;
 public interface VaccinationPort {
     boolean isOwnedPet(String petId, String caregiverId);
     Optional<CreateVaccinationService.VaccineName> findVaccineName(String id);
-    boolean saveIfOwned(CreateVaccinationService.Result vaccination, String caregiverId);
+    Optional<CreateVaccinationService.Result> findRequest(String petId, String caregiverId, String key);
+    boolean saveIfOwned(CreateVaccinationService.Result vaccination, String caregiverId, String key);
 }
