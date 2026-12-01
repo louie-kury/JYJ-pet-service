@@ -1,8 +1,10 @@
 package com.louiekury.pet.pet.adapter.in.web;
 
-import com.louiekury.pet.pet.adapter.in.web.dto.request.UpdatePetRequest;
 import com.louiekury.pet.global.config.WebBindingConfig;
+import com.louiekury.pet.pet.adapter.in.web.dto.request.CreatePetRequestDto;
+import com.louiekury.pet.pet.adapter.in.web.dto.request.UpdatePetRequest;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.MapperFeature;
@@ -29,6 +31,17 @@ class PetRequestBindingTest {
         assertThat(request.getName().getValue()).isEqualTo("루이");
         assertThat(request.getIsNeutered().getValue()).isFalse();
         assertThat(request.getBirth().isPresent()).isFalse();
+    }
+
+    @Test
+    void acceptsDateAndNullForBothRequests() {
+        var date = LocalDate.of(2024, 2, 29);
+        assertThat(mapper.readValue("{\"birth\":\"2024-02-29\"}", CreatePetRequestDto.class).getBirth()).isEqualTo(date);
+        assertThat(mapper.readValue("{\"birth\":null}", CreatePetRequestDto.class).getBirth()).isNull();
+        assertThat(mapper.readValue("{\"birth\":\"2024-02-29\"}", UpdatePetRequest.class).getBirth().getValue()).isEqualTo(date);
+        var nullBirth = mapper.readValue("{\"birth\":null}", UpdatePetRequest.class).getBirth();
+        assertThat(nullBirth.isPresent()).isTrue();
+        assertThat(nullBirth.getValue()).isNull();
     }
 
     @Test

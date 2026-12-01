@@ -49,6 +49,25 @@ class PetUpdateWebBindingTest {
     }
 
     @ParameterizedTest
+    @ValueSource(strings = {"[2024,2,29]", "\"2024-02-29T12:30:00\""})
+    void rejectsNonDateBirth(String birth) throws Exception {
+        UpdatePetUseCase update = mock(UpdatePetUseCase.class);
+        var adapter = new PetWebAdapter(mock(CreatePetUseCase.class), mock(GetPetsUseCase.class),
+            update, mock(GetPetUseCase.class));
+        var mvc = MockMvcBuilders.standaloneSetup(new PetUpdateController(adapter))
+            .setMessageConverters(RequestTestConverter.create())
+            .setControllerAdvice(new GlobalExceptionHandler()).build();
+
+        mvc.perform(patch("/api/pets/pet")
+                .requestAttr(PetRegistrationAuthInterceptor.CAREGIVER_ID, "owner")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"birth\":" + birth + "}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.code").value("VALIDATION_ERROR"));
+        verifyNoInteractions(update);
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = {
         "{\"name\":null}", "{\"name\":\"   \"}",
         "{\"speciesId\":null}", "{\"speciesId\":\"\"}",
