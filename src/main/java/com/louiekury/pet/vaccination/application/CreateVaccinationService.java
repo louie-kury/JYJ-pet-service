@@ -38,7 +38,7 @@ public class CreateVaccinationService {
         Instant now = clock.instant().truncatedTo(java.time.temporal.ChronoUnit.MILLIS);
         Result result = new Result(UUID.randomUUID().toString(), petId, name, request.vaccinatedOn(),
             request.nextVaccinationOn(), request.doseNumber(), request.hospitalName(), request.memo(), now, now);
-        if (!port.saveIfOwned(result, caregiverId, key)) {
+        if (!port.saveIfOwned(result, caregiverId, key, request.vaccineNameId())) {
             if (key != null) {
                 var previous = port.findRequest(petId, caregiverId, key);
                 if (previous.isPresent()) return replay(previous.get(), request);
@@ -47,8 +47,9 @@ public class CreateVaccinationService {
         }
         return result;
     }
-    private static Result replay(Result result, Request request) {
-        if (!Objects.equals(result.vaccineName().vaccineNameId(), request.vaccineNameId())
+    private static Result replay(VaccinationPort.SavedRequest saved, Request request) {
+        Result result = saved.result();
+        if (!Objects.equals(saved.vaccineNameId(), request.vaccineNameId())
                 || !Objects.equals(result.vaccinatedOn(), request.vaccinatedOn())
                 || !Objects.equals(result.nextVaccinationOn(), request.nextVaccinationOn())
                 || !Objects.equals(result.doseNumber(), request.doseNumber())

@@ -60,6 +60,17 @@ class VaccinationIdempotencyMongoIntegrationTest {
         assertThat(entries("pet-1")).hasSize(1);
     }
 
+    @Test void identicalRequestReplaysWhenStoredVaccineIdHasDifferentCase() throws Exception {
+        String body = BODY.replace("v1", "V1");
+        String first = submit("pet-1", "case-key", body).andExpect(status().isCreated())
+            .andReturn().getResponse().getContentAsString();
+        String retry = submit("pet-1", "case-key", body).andExpect(status().isCreated())
+            .andReturn().getResponse().getContentAsString();
+        assertThat(retry).isEqualTo(first);
+        assertThat(entries("pet-1")).hasSize(1);
+        submit("pet-1", "case-key", BODY).andExpect(status().isConflict());
+    }
+
     @Test void simultaneousRequestsStoreOneAndReturnSameResponse() throws Exception {
         var executor = Executors.newFixedThreadPool(2);
         var start = new CountDownLatch(1);
