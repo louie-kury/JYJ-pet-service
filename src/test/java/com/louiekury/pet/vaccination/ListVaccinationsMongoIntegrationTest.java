@@ -29,11 +29,11 @@ class ListVaccinationsMongoIntegrationTest {
                 mongo.getCollection("pets").insertOne(new Document("_id", "deleted").append("caregiverId", "owner")
                     .append("deletedAt", new java.util.Date()).append("vaccinations", List.of(live)));
                 var service = new ListVaccinationsService(new ListVaccinationsAdapter(mongo));
-                var result = service.list("pet", "owner", 0, 4);
-                assertThat(result.content()).hasSize(1);
-                assertThat(result.content().get(0).vaccineName().name()).isEqualTo("광견병");
-                assertThatThrownBy(() -> service.list("pet", "other", 0, 4)).isInstanceOf(BusinessException.class);
-                assertThatThrownBy(() -> service.list("deleted", "owner", 0, 4)).isInstanceOf(BusinessException.class);
+                var result = service.getVaccinations("pet", "owner", 0, 4);
+                assertThat(result.getContent()).hasSize(1);
+                assertThat(result.getContent().get(0).getVaccineName()).isEqualTo("광견병");
+                assertThatThrownBy(() -> service.getVaccinations("pet", "other", 0, 4)).isInstanceOf(BusinessException.class);
+                assertThatThrownBy(() -> service.getVaccinations("deleted", "owner", 0, 4)).isInstanceOf(BusinessException.class);
             } finally { mongo.getDb().drop(); }
         }
     }

@@ -2,9 +2,8 @@ package com.louiekury.pet.vaccination.adapter.out.persistence;
 
 import com.louiekury.pet.shared.exception.BusinessException;
 import com.louiekury.pet.shared.exception.ErrorCode;
-import com.louiekury.pet.vaccination.application.CreateVaccinationService.VaccineName;
-import com.louiekury.pet.vaccination.application.ListVaccinationsService.ListVaccinationsPort;
-import com.louiekury.pet.vaccination.application.ListVaccinationsService.Summary;
+import com.louiekury.pet.vaccination.application.ListVaccinationsPort;
+import com.louiekury.pet.vaccination.application.VaccinationSummary;
 import com.mongodb.MongoException;
 import java.time.LocalDate;
 import java.util.List;
@@ -21,7 +20,7 @@ public class ListVaccinationsAdapter implements ListVaccinationsPort {
     private final MongoTemplate mongo;
 
     @Override
-    public Optional<List<Summary>> findOwned(String petId, String caregiverId) {
+    public Optional<List<VaccinationSummary>> findOwned(String petId, String caregiverId) {
         try {
             Document pet = mongo.getCollection("pets").find(new Document("_id", petId)
                 .append("caregiverId", caregiverId).append("deletedAt", null))
@@ -30,8 +29,8 @@ public class ListVaccinationsAdapter implements ListVaccinationsPort {
             List<Document> entries = pet.getList("vaccinations", Document.class, List.of());
             return Optional.of(entries.stream().filter(entry -> entry.get("deletedAt") == null).map(entry -> {
                 String next = entry.getString("nextVaccinationOn");
-                return new Summary(entry.getString("vaccinationId"),
-                    new VaccineName(entry.getString("vaccineNameId"), entry.getString("vaccineName")),
+                return VaccinationSummary.of(entry.getString("vaccinationId"),
+                    entry.getString("vaccineNameId"), entry.getString("vaccineName"),
                     LocalDate.parse(entry.getString("vaccinatedOn")), next == null ? null : LocalDate.parse(next));
             }).toList());
         } catch (DataAccessException | MongoException e) {
