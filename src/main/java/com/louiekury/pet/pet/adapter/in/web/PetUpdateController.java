@@ -17,9 +17,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/pets")
-public class PetUpdateController {
+public class PetUpdateController implements PetUpdateControllerDocs {
     private final PetWebAdapter petWebAdapter;
 
+    @Override
     @PatchMapping(value = "/{petId}", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ApiResponse<PetDetailResponseDto>> updatePet(
             @PathVariable String petId, @Valid @RequestBody UpdatePetRequest request,

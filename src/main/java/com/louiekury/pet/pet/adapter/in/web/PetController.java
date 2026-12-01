@@ -21,10 +21,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/pets")
-public class PetController {
+public class PetController implements PetControllerDocs {
 
     private final PetWebAdapter petWebAdapter;
 
+    @Override
     @GetMapping("/{petId}")
     public ResponseEntity<ApiResponse<PetDetailResponseDto>> getPet(
             @PathVariable String petId,
@@ -32,6 +33,7 @@ public class PetController {
         return petWebAdapter.getPet(petId, caregiverId);
     }
 
+    @Override
     @GetMapping
     public ResponseEntity<ApiResponse<PetListResponseDto>> getPets(
             @RequestParam(defaultValue = "0") int page,
@@ -40,6 +42,7 @@ public class PetController {
         return petWebAdapter.getPets(page, size, caregiverId);
     }
 
+    @Override
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ApiResponse<PetDetailResponseDto>> createPet(
             @Valid @RequestBody CreatePetRequestDto request,

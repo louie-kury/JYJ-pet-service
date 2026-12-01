@@ -22,11 +22,12 @@ import tools.jackson.databind.JsonNode;
 
 @RestController
 @RequiredArgsConstructor
-public class VaccinationController {
+public class VaccinationController implements VaccinationControllerDocs {
     private final CreateVaccinationService service;
     private static final Set<String> FIELDS = Set.of("vaccineNameId", "vaccinatedOn", "nextVaccinationOn",
         "doseNumber", "hospitalName", "memo");
 
+    @Override
     @PostMapping(value = "/api/pets/{petId}/vaccinations", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ApiResponse<CreateVaccinationService.Result>> create(@PathVariable String petId,
             @RequestAttribute(PetRegistrationAuthInterceptor.CAREGIVER_ID) String caregiverId,

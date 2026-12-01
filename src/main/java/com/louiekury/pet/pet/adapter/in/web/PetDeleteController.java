@@ -11,9 +11,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/pets")
-public class PetDeleteController {
+public class PetDeleteController implements PetDeleteControllerDocs {
     private final PetDeleteWebAdapter adapter;
 
+    @Override
     @DeleteMapping("/{petId}")
     public ResponseEntity<Void> delete(@PathVariable String petId,
             @RequestAttribute(PetRegistrationAuthInterceptor.CAREGIVER_ID) String caregiverId) {

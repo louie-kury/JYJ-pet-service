@@ -17,14 +17,16 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/vaccine-names")
 @RequiredArgsConstructor
-public class VaccineController {
+public class VaccineController implements VaccineControllerDocs {
     private final VaccineWebAdapter adapter;
 
+    @Override
     @GetMapping
     public ResponseEntity<ApiResponse<List<VaccineResponseDto>>> getVaccines() {
         return adapter.getVaccines();
     }
 
+    @Override
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ApiResponse<VaccineResponseDto>> createVaccine(@Valid @RequestBody CreateVaccineRequestDto request) {
         return adapter.createVaccine(request);
