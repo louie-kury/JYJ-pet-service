@@ -18,7 +18,7 @@ public interface PetControllerDocs {
     @Operation(summary = "반려동물 상세 조회")
     @ApiResponse(responseCode = "401", description = "인증 필요", content = @Content(schema = @Schema(implementation = ApiErrorSchema.class)))
     @ApiResponse(responseCode = "404", description = "반려동물을 찾을 수 없음", content = @Content(schema = @Schema(implementation = ApiErrorSchema.class)))
-    @ApiResponse(responseCode = "503", description = "인증 서비스 장애", content = @Content(schema = @Schema(implementation = ApiErrorSchema.class)))
+    @ApiResponse(responseCode = "503", description = "인증 또는 반려동물 조회 장애", content = @Content(schema = @Schema(implementation = ApiErrorSchema.class)))
     @ApiResponse(responseCode = "200", description = "성공")
     ResponseEntity<com.louiekury.pet.global.web.response.ApiResponse<PetDetailResponseDto>> getPet(
             String petId,

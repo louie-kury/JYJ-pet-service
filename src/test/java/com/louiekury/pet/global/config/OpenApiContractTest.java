@@ -55,4 +55,42 @@ class OpenApiContractTest {
             .andExpect(jsonPath("$.components.schemas.VaccinationRequestSchema.properties.memo.type[1]").value("null"))
             .andExpect(jsonPath("$.components.schemas.PetUpdateSchema.properties.name.type").value("string"));
     }
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({
+        "CreatePetRequestDto,breedId", "CreatePetRequestDto,profileMediaId", "CreatePetRequestDto,birth",
+        "CreatePetRequestDto,isNeutered", "CreatePetRequestDto,weight", "CreatePetRequestDto,basicVaccinationCompleted",
+        "PetUpdateSchema,breedId", "PetUpdateSchema,profileMediaId", "PetUpdateSchema,birth",
+        "PetUpdateSchema,isNeutered", "PetUpdateSchema,weight", "PetUpdateSchema,basicVaccinationCompleted"
+    })
+    void optionalPetFieldsAcceptExplicitNull(String schema, String field) throws Exception {
+        mvc.perform(get("/v3/api-docs"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.components.schemas." + schema + ".properties." + field + ".type",
+                org.hamcrest.Matchers.hasItem("null")));
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"CreatePetRequestDto", "PetUpdateSchema"})
+    void sexEnumeratesSupportedValues(String schema) throws Exception {
+        mvc.perform(get("/v3/api-docs"))
+            .andExpect(jsonPath("$.components.schemas." + schema + ".properties.sex.enum",
+                org.hamcrest.Matchers.containsInAnyOrder("MALE", "FEMALE")))
+            .andExpect(jsonPath("$.components.schemas." + schema + ".properties.sex.type").value("string"));
+    }
+
+    @Test
+    void petDetailDocumentsQueryFailure() throws Exception {
+        mvc.perform(get("/v3/api-docs"))
+            .andExpect(jsonPath("$.paths['/api/pets/{petId}'].get.responses['503'].description",
+                org.hamcrest.Matchers.containsString("조회")));
+    }
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({
+        "CreatePetRequestDto,name", "CreatePetRequestDto,speciesId", "CreatePetRequestDto,sex",
+        "PetUpdateSchema,name", "PetUpdateSchema,speciesId", "PetUpdateSchema,sex"
+    })
+    void requiredPetValuesDoNotAcceptNull(String schema, String field) throws Exception {
+        mvc.perform(get("/v3/api-docs"))
+            .andExpect(jsonPath("$.components.schemas." + schema + ".properties." + field + ".type").value("string"));
+    }
 }
