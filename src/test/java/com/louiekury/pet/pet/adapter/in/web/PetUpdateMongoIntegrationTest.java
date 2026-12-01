@@ -46,7 +46,7 @@ class PetUpdateMongoIntegrationTest {
     void connect() {
         client = MongoClients.create(System.getenv("PET_TEST_MONGODB_URI"));
         mongo = new MongoTemplate(client, "pet_update_test_" + UUID.randomUUID().toString().replace("-", ""));
-        var service = new UpdatePetService(new PetUpdatePersistenceAdapter(mongo), new PetBreedPersistenceAdapter(mongo),
+        var service = new UpdatePetService(new PetUpdatePersistenceAdapter(mongo, com.louiekury.pet.pet.support.CatalogFixtures.species(), com.louiekury.pet.pet.support.CatalogFixtures.noBreeds()), com.louiekury.pet.pet.support.CatalogFixtures.noBreeds(), com.louiekury.pet.pet.support.CatalogFixtures.species(),
             Clock.fixed(Instant.parse("2026-11-25T00:00:00Z"), ZoneOffset.UTC));
         mvc = MockMvcBuilders.standaloneSetup(new PetUpdateController(new PetWebAdapter(
             mock(CreatePetUseCase.class), mock(GetPetsUseCase.class), service, mock(com.louiekury.pet.pet.application.port.in.GetPetUseCase.class))))
@@ -176,7 +176,7 @@ class PetUpdateMongoIntegrationTest {
                 .append("registration.responseSnapshot", snapshot)));
 
         mongo.getCollection("pets").updateOne(new Document("_id", "pet-1"), new Document("$set", new Document("caregiverId", "owner-a")));
-        var page = new PetListPersistenceAdapter(mongo).getPets(GetPetsQuery.of(0, 4, "owner-a"));
+        var page = new PetListPersistenceAdapter(mongo, com.louiekury.pet.pet.support.CatalogFixtures.species(), com.louiekury.pet.pet.support.CatalogFixtures.noBreeds()).getPets(GetPetsQuery.of(0, 4, "owner-a"));
         assertThat(page.getContent()).hasSize(1);
         assertThat(page.getContent().get(0).getBreedName()).isEqualTo("이전 품종");
     }
@@ -222,7 +222,7 @@ class PetUpdateMongoIntegrationTest {
         Document before = stored("pet-1");
 
         mongo.getCollection("pets").updateOne(new Document("_id", "pet-1"), new Document("$set", new Document("caregiverId", "owner-a")));
-        assertThatThrownBy(() -> new PetListPersistenceAdapter(mongo).getPets(GetPetsQuery.of(0, 4, "owner-a")))
+        assertThatThrownBy(() -> new PetListPersistenceAdapter(mongo, com.louiekury.pet.pet.support.CatalogFixtures.species(), com.louiekury.pet.pet.support.CatalogFixtures.noBreeds()).getPets(GetPetsQuery.of(0, 4, "owner-a")))
             .isInstanceOfSatisfying(BusinessException.class,
                 error -> assertThat(error.getErrorCode()).isEqualTo(ErrorCode.REFERENCE_DATA_UNAVAILABLE));
         mongo.getCollection("pets").updateOne(new Document("_id", "pet-1"), new Document("$set", new Document("caregiverId", "owner-a")));
@@ -230,6 +230,29 @@ class PetUpdateMongoIntegrationTest {
                 .content("{\"name\":\"변경\"}"))
             .andExpect(status().isServiceUnavailable())
             .andExpect(jsonPath("$.code").value("REFERENCE_DATA_UNAVAILABLE"));
+        assertThat(stored("pet-1")).isEqualTo(before);
+    }
+
+    @Test
+    void missingSpeciesWithBreedDistinguishesOmittedAndExplicitSpecies() throws Exception {
+        mongo.getCollection("pets").updateOne(new Document("_id", "pet-1"),
+            new Document("$set", new Document("speciesId", "missing").append("breedId", "old-breed")));
+        Document before = stored("pet-1");
+        var species = com.louiekury.pet.pet.support.CatalogFixtures.species();
+        var breeds = com.louiekury.pet.pet.support.CatalogFixtures.noBreeds();
+        var service = new UpdatePetService(new PetUpdatePersistenceAdapter(mongo, species, breeds), breeds, species,
+            Clock.fixed(Instant.parse("2026-11-25T00:00:00Z"), ZoneOffset.UTC));
+        var controller = new PetUpdateController(new PetWebAdapter(mock(CreatePetUseCase.class),
+            mock(GetPetsUseCase.class), service, mock(com.louiekury.pet.pet.application.port.in.GetPetUseCase.class)));
+        var localMvc = MockMvcBuilders.standaloneSetup(controller).setMessageConverters(RequestTestConverter.create())
+            .setControllerAdvice(new GlobalExceptionHandler())
+            .defaultRequest(patch("/").requestAttr(PetRegistrationAuthInterceptor.CAREGIVER_ID, "owner-a")).build();
+        localMvc.perform(patch("/api/pets/pet-1").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"변경\"}"))
+            .andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.code").value("REFERENCE_DATA_UNAVAILABLE"));
+        localMvc.perform(patch("/api/pets/pet-1").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"speciesId\":\"missing\"}"))
+            .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
         assertThat(stored("pet-1")).isEqualTo(before);
     }
 
