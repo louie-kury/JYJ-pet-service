@@ -100,6 +100,12 @@ Atlas DB 사용자의 접근 권한과 네트워크 접근 설정을 준비해�
 
 ## 예방접종 이력 등록
 
+### 예방접종 이력 목록
+
+`GET /api/pets/{petId}/vaccinations?page=0&size=4`는 Bearer 인증 후 선택한 본인 동물의 삭제되지 않은 이력을 반환합니다. `page`는 0부터 시작하며 기본값은 0, `size`는 1~100이고 기본값은 4입니다. 접종일 내림차순, 같은 날짜는 이력 ID 오름차순입니다. 응답의 `data.content`를 이어 붙이고 `data.hasNext`가 true일 때 다음 페이지를 요청할 수 있습니다. 총 개수와 페이지 수는 `totalElements`, `totalPages`에 담깁니다. 이력이 없으면 빈 목록을, 타인·없는·삭제된 동물은 404를 반환합니다. 접종명은 등록 당시 저장한 이름입니다.
+
+페이지 이동 중 이력이 추가되거나 삭제되면 항목이 중복되거나 누락될 수 있으므로 목록을 새로고침해 동기화합니다.
+
 `POST /api/pets/{petId}/vaccinations`는 auth-service가 발급한 Bearer 토큰을 검증하고, 현재 소유자이며 삭제되지 않은 반려동물에 접종 이력을 등록합니다. 인증되지 않은 요청은 401, 타인·없는·삭제된 동물은 404입니다. 임의 사용자 ID 헤더는 사용하지 않습니다.
 
 요청 예시: `{"vaccineNameId":"<접종명 UUID>","vaccinatedOn":"2026-11-01","nextVaccinationOn":null,"doseNumber":null,"hospitalName":null,"memo":null}`. 접종명 ID와 접종일은 필수이며 다른 필드는 생략하거나 null로 둘 수 있습니다. 날짜는 `YYYY-MM-DD`입니다. 이는 D12 확정 전 임시 입력 기준이며 차수·날짜의 추가 범위는 아직 정하지 않았습니다. 접종명은 MySQL에서 확인하고 등록 당시의 ID와 이름을 MongoDB의 해당 반려동물 문서에 함께 저장합니다. 표시명 보존은 D18 확정 전 임시 방식입니다. 없는 접종명은 404 `VACCINE_NAME_NOT_FOUND`, 접종명 DB 장애는 503 `VACCINE_QUERY_UNAVAILABLE`입니다.
