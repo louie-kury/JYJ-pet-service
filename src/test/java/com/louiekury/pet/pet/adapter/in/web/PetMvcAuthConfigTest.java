@@ -24,14 +24,18 @@ class PetMvcAuthConfigTest {
     @Configuration
     @EnableWebMvc
     @Import(PetWebConfig.class)
-    static class Config {
+    static class Config implements org.springframework.web.servlet.config.annotation.WebMvcConfigurer {
+        @Override
+        public void extendMessageConverters(java.util.List<org.springframework.http.converter.HttpMessageConverter<?>> converters) {
+            converters.add(0, RequestTestConverter.create());
+        }
         @Bean AuthenticatedMember auth() { return mock(AuthenticatedMember.class); }
         @Bean PetWebAdapter adapter() { return mock(PetWebAdapter.class); }
         @Bean PetRegistrationAuthInterceptor interceptor(AuthenticatedMember auth) { return new PetRegistrationAuthInterceptor(auth); }
         @Bean PetController petController(PetWebAdapter adapter) { return new PetController(adapter); }
         @Bean PetUpdateController updateController(PetWebAdapter adapter) { return new PetUpdateController(adapter); }
         @Bean DeletePetService deletePetService() { return mock(DeletePetService.class); }
-        @Bean PetDeleteController deleteController(DeletePetService service) { return new PetDeleteController(service); }
+        @Bean PetDeleteController deleteController(DeletePetService service) { return new PetDeleteController(new PetDeleteWebAdapter(service)); }
         @Bean GlobalExceptionHandler exceptionHandler() { return new GlobalExceptionHandler(); }
     }
 

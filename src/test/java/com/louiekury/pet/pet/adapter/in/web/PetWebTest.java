@@ -1,12 +1,12 @@
 package com.louiekury.pet.pet.adapter.in.web;
 
-import com.louiekury.pet.global.web.exception.GlobalExceptionHandler;
 import com.louiekury.pet.global.security.AuthenticatedMember;
+import com.louiekury.pet.global.web.exception.GlobalExceptionHandler;
+import com.louiekury.pet.pet.application.createpet.CreatePetService;
+import com.louiekury.pet.pet.application.port.in.GetPetsUseCase;
+import com.louiekury.pet.pet.application.port.in.UpdatePetUseCase;
 import com.louiekury.pet.pet.application.port.out.CreatePetPort;
 import com.louiekury.pet.pet.application.port.out.GetPetBreedPort;
-import com.louiekury.pet.pet.application.createpet.CreatePetService;
-import com.louiekury.pet.pet.application.getpets.GetPetsUseCase;
-import com.louiekury.pet.pet.application.updatepet.UpdatePetUseCase;
 import com.louiekury.pet.shared.exception.BusinessException;
 import com.louiekury.pet.shared.exception.ErrorCode;
 import java.time.Clock;
@@ -38,20 +38,21 @@ class PetWebTest {
     void setUp() {
         insert = mock(CreatePetPort.class);
         GetPetBreedPort breeds = mock(GetPetBreedPort.class);
-        CreatePetService service = new CreatePetService(breeds, insert,
+        CreatePetService service = new CreatePetService(breeds, com.louiekury.pet.pet.support.CatalogFixtures.species(), insert,
             Clock.fixed(Instant.parse("2026-11-22T15:30:00Z"), ZoneOffset.UTC));
         auth = mock(AuthenticatedMember.class);
         when(auth.require("Bearer valid")).thenReturn("member-1");
         when(auth.require(null)).thenThrow(new BusinessException(ErrorCode.UNAUTHORIZED));
         when(auth.require("Bearer invalid")).thenThrow(new BusinessException(ErrorCode.UNAUTHORIZED));
         when(auth.require("Bearer unavailable")).thenThrow(new BusinessException(ErrorCode.AUTH_SERVICE_UNAVAILABLE));
-        mvc = MockMvcBuilders.standaloneSetup(new PetController(new PetWebAdapter(service, mock(GetPetsUseCase.class), mock(UpdatePetUseCase.class), mock(com.louiekury.pet.pet.application.getpet.GetPetService.class))))
+        mvc = MockMvcBuilders.standaloneSetup(new PetController(new PetWebAdapter(service, mock(GetPetsUseCase.class), mock(UpdatePetUseCase.class), mock(com.louiekury.pet.pet.application.port.in.GetPetUseCase.class))))
             .addInterceptors(new PetRegistrationAuthInterceptor(auth))
+            .setMessageConverters(RequestTestConverter.create())
             .setControllerAdvice(new GlobalExceptionHandler()).build();
     }
 
     @Test
-    @DisplayName("고양이 enum의 외부 ID와 표시 이름을 기존 응답 구조로 반환한다")
+    @DisplayName("종 카탈로그의 식별자와 표시 이름을 기존 응답 구조로 반환한다")
     void preservesCatResponseContract() throws Exception {
         mvc.perform(post("/api/pets").header("Authorization", "Bearer valid").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"루이\",\"speciesId\":\"cat\",\"sex\":\"MALE\"}"))
@@ -63,7 +64,7 @@ class PetWebTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"DOG", "CAT", "rabbit"})
-    @DisplayName("API는 enum 이름이나 미지원 종을 외부 ID 별칭으로 허용하지 않는다")
+    @DisplayName("API는 기준 데이터에 없는 종 식별자를 허용하지 않는다")
     void rejectsSpeciesAliases(String speciesId) throws Exception {
         mvc.perform(post("/api/pets").header("Authorization", "Bearer valid").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"루이\",\"speciesId\":\"" + speciesId + "\",\"sex\":\"MALE\"}"))
@@ -103,6 +104,8 @@ class PetWebTest {
         "{\"name\":\"루이\",\"speciesId\":\"dog\",\"sex\":\"MALE\",\"weight\":\"5.1\"}",
         "{\"name\":\"루이\",\"speciesId\":\"dog\",\"sex\":\"MALE\",\"isNeutered\":\"false\"}",
         "{\"name\":\"루이\",\"speciesId\":\"dog\",\"sex\":\"MALE\",\"basicVaccinationCompleted\":1}",
+        "{\"name\":\"루이\",\"speciesId\":\"dog\",\"sex\":\"MALE\",\"birth\":[2024,2,29]}",
+        "{\"name\":\"루이\",\"speciesId\":\"dog\",\"sex\":\"MALE\",\"birth\":\"2024-02-29T12:30:00\"}",
         "{\"name\":\"루이\",\"speciesId\":\"dog\",\"sex\":\"MALE\",\"birth\":\"2023-02-29\"}",
         "{\"name\":\"루이\",\"speciesId\":\"dog\",\"sex\":\"MALE\",\"birth\":\"2026-11-24\"}",
         "{\"name\":\"루이\",\"speciesId\":\"dog\",\"sex\":\"MALE\",\"birth\":\"2023-5-1\"}",
