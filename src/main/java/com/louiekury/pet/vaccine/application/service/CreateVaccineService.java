@@ -1,11 +1,11 @@
 package com.louiekury.pet.vaccine.application.service;
 
 import com.louiekury.pet.vaccine.application.port.in.dto.VaccineResult;
+import com.louiekury.pet.vaccine.domain.model.Vaccine;
 import com.louiekury.pet.shared.exception.BusinessException;
 import com.louiekury.pet.shared.exception.ErrorCode;
 import com.louiekury.pet.vaccine.application.port.in.CreateVaccineUseCase;
 import com.louiekury.pet.vaccine.application.port.out.CreateVaccinePort;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -21,7 +21,8 @@ public class CreateVaccineService implements CreateVaccineUseCase {
                 || normalized.codePointCount(0, normalized.length()) > 100) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR);
         }
-        VaccineResult result = new VaccineResult(UUID.randomUUID().toString(), normalized);
+        Vaccine vaccine = Vaccine.create(normalized);
+        VaccineResult result = new VaccineResult(vaccine.vaccineNameId(), vaccine.name());
         port.createVaccine(result);
         return result;
     }

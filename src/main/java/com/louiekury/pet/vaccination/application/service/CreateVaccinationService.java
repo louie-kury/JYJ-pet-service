@@ -1,6 +1,7 @@
 package com.louiekury.pet.vaccination.application.service;
 
 import com.louiekury.pet.vaccination.application.port.out.VaccinationPort;
+import com.louiekury.pet.vaccination.domain.model.Vaccination;
 import com.louiekury.pet.shared.exception.BusinessException;
 import com.louiekury.pet.shared.exception.ErrorCode;
 import java.time.Clock;
@@ -8,7 +9,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.Objects;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -38,8 +38,12 @@ public class CreateVaccinationService {
         VaccineName name = port.findVaccineName(request.vaccineNameId())
             .orElseThrow(() -> new BusinessException(ErrorCode.VACCINE_NAME_NOT_FOUND));
         Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
-        Result result = new Result(UUID.randomUUID().toString(), petId, name, request.vaccinatedOn(),
-            request.nextVaccinationOn(), request.doseNumber(), request.hospitalName(), request.memo(), now, now);
+        Vaccination vaccination = Vaccination.create(petId, name.vaccineNameId(), name.name(), request.vaccinatedOn(),
+            request.nextVaccinationOn(), request.doseNumber(), request.hospitalName(), request.memo());
+        Result result = new Result(vaccination.vaccinationId(), vaccination.petId(),
+            new VaccineName(vaccination.vaccineNameId(), vaccination.vaccineName()), vaccination.vaccinatedOn(),
+            vaccination.nextVaccinationOn(), vaccination.doseNumber(), vaccination.hospitalName(), vaccination.memo(),
+            now, now);
         if (!port.saveIfOwned(result, caregiverId, key, request.vaccineNameId())) {
             if (key != null) {
                 var previous = port.findRequest(petId, caregiverId, key);
