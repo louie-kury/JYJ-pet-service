@@ -1,7 +1,7 @@
 package com.louiekury.pet.pet.application.port.in;
 
-import com.louiekury.pet.pet.application.getpets.GetPetsQuery;
-import com.louiekury.pet.pet.application.getpets.GetPetsResult;
+import com.louiekury.pet.pet.application.port.in.dto.GetPetsQuery;
+import com.louiekury.pet.pet.application.port.in.dto.GetPetsResult;
 
 public interface GetPetsUseCase {
 

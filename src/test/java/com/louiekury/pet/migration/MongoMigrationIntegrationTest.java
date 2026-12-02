@@ -1,5 +1,6 @@
 package com.louiekury.pet.migration;
 
+import org.junit.jupiter.api.*;
 import com.louiekury.pet.global.config.MongoMigrationReadiness;
 import com.louiekury.pet.global.persistence.MongoRegistrationSchema;
 import com.mongodb.client.MongoClient;
@@ -10,11 +11,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import org.bson.Document;
-import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -114,7 +115,7 @@ class MongoMigrationIntegrationTest {
     void preservesHeldLockUntilOwnerReleasesIt() throws Exception {
         MongoDatabase database = freshDatabase();
         Document heldLock = new Document("_id", 1).append("locked", true)
-            .append("lockedBy", "test-owned-lock").append("lockGranted", new java.util.Date());
+            .append("lockedBy", "test-owned-lock").append("lockGranted", new Date());
         database.getCollection("DATABASECHANGELOGLOCK").insertOne(heldLock);
         Running running = start("migrate", database);
         try {

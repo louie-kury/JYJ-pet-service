@@ -6,6 +6,9 @@ import com.mongodb.MongoWriteException;
 import com.mongodb.client.MongoDatabase;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.logging.LogManager;
@@ -49,7 +52,7 @@ public final class MongoMigrationMain {
     public static String resolveUrl(String uri, String database) {
         if (uri == null || uri.isBlank() || database == null
                 || !database.matches("[A-Za-z0-9_-]{1,63}")
-                || Set.of("admin", "config", "local", "test").contains(database.toLowerCase(java.util.Locale.ROOT))) {
+                || Set.of("admin", "config", "local", "test").contains(database.toLowerCase(Locale.ROOT))) {
             throw new IllegalArgumentException("전용 URI와 명시적인 서비스 DB 이름이 필요합니다.");
         }
         ConnectionString parsed = new ConnectionString(uri);
@@ -65,7 +68,7 @@ public final class MongoMigrationMain {
         int pathAt = address.indexOf('/', address.indexOf("://") + 3);
         String resolved = (pathAt < 0 ? address : address.substring(0, pathAt)) + "/" + database;
         if (parsed.getDatabase() == null && parsed.getCredential() != null
-                && !query.toLowerCase(java.util.Locale.ROOT).contains("authsource=")) {
+                && !query.toLowerCase(Locale.ROOT).contains("authsource=")) {
             query += (query.isEmpty() ? "" : "&") + "authSource="
                 + URLEncoder.encode(parsed.getCredential().getSource(), StandardCharsets.UTF_8);
         }
@@ -93,7 +96,7 @@ public final class MongoMigrationMain {
 
     /** 최초 실행의 존재 확인/create 경합만 처리한다. 락 획득과 해제는 Liquibase가 담당한다. */
     private static void initializeTrackingCollections(MongoDatabase database) {
-        for (String name : java.util.List.of("DATABASECHANGELOGLOCK", "DATABASECHANGELOG")) {
+        for (String name : List.of("DATABASECHANGELOGLOCK", "DATABASECHANGELOG")) {
             try {
                 database.createCollection(name);
             } catch (MongoCommandException exception) {
@@ -114,7 +117,7 @@ public final class MongoMigrationMain {
         }
         try {
             if (!locks.insertOne(new Document("_id", 1).append("locked", false)
-                    .append("lockGranted", new java.util.Date(0)).append("lockedBy", null)).wasAcknowledged()) {
+                    .append("lockGranted", new Date(0)).append("lockedBy", null)).wasAcknowledged()) {
                 throw new IllegalStateException("Liquibase 락 초기화 쓰기를 확인할 수 없습니다.");
             }
         } catch (MongoWriteException exception) {
@@ -132,7 +135,7 @@ public final class MongoMigrationMain {
     private static boolean isValidLockDocument(Document document) {
         return Integer.valueOf(1).equals(document.get("_id"))
             && document.get("locked") instanceof Boolean
-            && document.get("lockGranted") instanceof java.util.Date
+            && document.get("lockGranted") instanceof Date
             && (document.get("lockedBy") == null || document.get("lockedBy") instanceof String);
     }
 }

@@ -2,7 +2,7 @@ package com.louiekury.pet.pet.adapter.in.web;
 
 import com.louiekury.pet.global.security.AuthenticatedMember;
 import com.louiekury.pet.global.web.exception.GlobalExceptionHandler;
-import com.louiekury.pet.pet.application.updatepet.UpdatePetService;
+import com.louiekury.pet.pet.application.service.UpdatePetService;
 import com.louiekury.pet.pet.application.port.out.UpdatePetPort;
 import com.louiekury.pet.pet.application.port.out.GetPetBreedPort;
 import com.louiekury.pet.pet.application.port.out.GetPetSpeciesPort;

@@ -1,6 +1,6 @@
 package com.louiekury.pet.pet.adapter.out.persistence;
 
-import com.louiekury.pet.pet.domain.PetSpecies;
+import com.louiekury.pet.pet.domain.model.PetSpecies;
 import com.louiekury.pet.shared.exception.BusinessException;
 import com.louiekury.pet.shared.exception.ErrorCode;
 import java.util.List;

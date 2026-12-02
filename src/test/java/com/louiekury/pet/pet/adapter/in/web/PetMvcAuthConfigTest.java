@@ -2,18 +2,22 @@ package com.louiekury.pet.pet.adapter.in.web;
 
 import com.louiekury.pet.global.security.AuthenticatedMember;
 import com.louiekury.pet.global.web.exception.GlobalExceptionHandler;
-import com.louiekury.pet.pet.application.deletepet.DeletePetService;
+import com.louiekury.pet.pet.application.service.DeletePetService;
 import com.louiekury.pet.shared.exception.BusinessException;
 import com.louiekury.pet.shared.exception.ErrorCode;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.http.converter.HttpMessageConverter;
 import org.springframework.mock.web.MockServletContext;
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -24,9 +28,9 @@ class PetMvcAuthConfigTest {
     @Configuration
     @EnableWebMvc
     @Import(PetWebConfig.class)
-    static class Config implements org.springframework.web.servlet.config.annotation.WebMvcConfigurer {
+    static class Config implements WebMvcConfigurer {
         @Override
-        public void extendMessageConverters(java.util.List<org.springframework.http.converter.HttpMessageConverter<?>> converters) {
+        public void extendMessageConverters(List<HttpMessageConverter<?>> converters) {
             converters.add(0, RequestTestConverter.create());
         }
         @Bean AuthenticatedMember auth() { return mock(AuthenticatedMember.class); }
@@ -51,7 +55,7 @@ class PetMvcAuthConfigTest {
             verifyNoInteractions(service);
             mvc.perform(delete("/api/pets/pet-1").header("Authorization", "Bearer valid")
                     .header("X-User-Id", "attacker"))
-                .andExpect(status().isNoContent()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().string(""));
+                .andExpect(status().isNoContent()).andExpect(MockMvcResultMatchers.content().string(""));
             verify(service).delete("pet-1", "owner-a");
         }
     }

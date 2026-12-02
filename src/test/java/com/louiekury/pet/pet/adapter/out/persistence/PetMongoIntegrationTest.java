@@ -1,20 +1,23 @@
 package com.louiekury.pet.pet.adapter.out.persistence;
 
-import com.louiekury.pet.pet.application.createpet.PetResult;
-import com.louiekury.pet.pet.application.createpet.CreatePetCommand;
-import com.louiekury.pet.pet.application.createpet.CreatePetService;
-import com.louiekury.pet.pet.domain.Pet;
-import com.louiekury.pet.pet.domain.PetSpecies;
+import org.junit.jupiter.api.*;
+import com.louiekury.pet.pet.application.port.in.dto.CreatePetCommand;
+import com.louiekury.pet.pet.application.service.CreatePetService;
+import com.louiekury.pet.pet.application.port.in.dto.PetResult;
+import com.louiekury.pet.pet.domain.model.Pet;
+import com.louiekury.pet.pet.domain.model.PetSpecies;
+import com.louiekury.pet.pet.support.CatalogFixtures;
 import com.louiekury.pet.shared.exception.BusinessException;
 import com.louiekury.pet.shared.exception.ErrorCode;
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;
 import com.mongodb.client.model.IndexOptions;
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.time.Clock;
-import java.time.ZoneOffset;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.Period;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -27,7 +30,6 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import org.bson.Document;
 import org.bson.types.Decimal128;
-import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -107,7 +109,7 @@ class PetMongoIntegrationTest {
     @DisplayName("나노초 Clock에서도 최초 응답과 실제 Mongo 감사 시각은 정확히 일치한다")
     void responseAuditTimesExactlyMatchStoredMilliseconds() {
         CreatePetService service = new CreatePetService(
-            (species, breedId) -> Optional.empty(), com.louiekury.pet.pet.support.CatalogFixtures.species(), adapter,
+            (species, breedId) -> Optional.empty(), CatalogFixtures.species(), adapter,
             Clock.fixed(Instant.parse("2026-11-22T15:30:00.123456789Z"), ZoneOffset.UTC));
         PetResult result = service.createPet(CreatePetCommand.of("루이", "dog", null, null,
             null, "MALE", null, null, null, null, "member-1"));
@@ -248,7 +250,7 @@ class PetMongoIntegrationTest {
     @ValueSource(strings = {"dog", "cat"})
     @DisplayName("MySQL 종 확인 후 기존 종 ID를 MongoDB에 저장한다")
     void storesCanonicalEnumIdentifierWithoutCatalog(String speciesId) {
-        CreatePetService service = new CreatePetService(com.louiekury.pet.pet.support.CatalogFixtures.noBreeds(), com.louiekury.pet.pet.support.CatalogFixtures.species(), adapter,
+        CreatePetService service = new CreatePetService(CatalogFixtures.noBreeds(), CatalogFixtures.species(), adapter,
             Clock.fixed(CREATED, ZoneOffset.UTC));
         PetResult result = service.createPet(CreatePetCommand.of("루이", speciesId, null, null,
             null, "MALE", null, null, null, null, "member-1"));
@@ -262,6 +264,6 @@ class PetMongoIntegrationTest {
         LocalDate today = LocalDate.of(2026, 11, 23);
         Pet pet = Pet.create(name, new PetSpecies("dog", "강아지"), null, null, LocalDate.of(2024, 2, 29), "MALE",
             null, new BigDecimal("5.123"), null);
-        return PetResult.of(pet, null, CREATED, java.time.Period.between(pet.getBirth(), today));
+        return PetResult.of(pet, null, CREATED, Period.between(pet.getBirth(), today));
     }
 }

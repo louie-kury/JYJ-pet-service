@@ -2,11 +2,13 @@ package com.louiekury.pet.pet.adapter.in.web;
 
 import com.louiekury.pet.global.security.AuthenticatedMember;
 import com.louiekury.pet.global.web.exception.GlobalExceptionHandler;
-import com.louiekury.pet.pet.application.createpet.CreatePetService;
+import com.louiekury.pet.pet.application.service.CreatePetService;
+import com.louiekury.pet.pet.application.port.in.GetPetUseCase;
 import com.louiekury.pet.pet.application.port.in.GetPetsUseCase;
 import com.louiekury.pet.pet.application.port.in.UpdatePetUseCase;
 import com.louiekury.pet.pet.application.port.out.CreatePetPort;
 import com.louiekury.pet.pet.application.port.out.GetPetBreedPort;
+import com.louiekury.pet.pet.support.CatalogFixtures;
 import com.louiekury.pet.shared.exception.BusinessException;
 import com.louiekury.pet.shared.exception.ErrorCode;
 import java.time.Clock;
@@ -19,6 +21,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -38,14 +41,14 @@ class PetWebTest {
     void setUp() {
         insert = mock(CreatePetPort.class);
         GetPetBreedPort breeds = mock(GetPetBreedPort.class);
-        CreatePetService service = new CreatePetService(breeds, com.louiekury.pet.pet.support.CatalogFixtures.species(), insert,
+        CreatePetService service = new CreatePetService(breeds, CatalogFixtures.species(), insert,
             Clock.fixed(Instant.parse("2026-11-22T15:30:00Z"), ZoneOffset.UTC));
         auth = mock(AuthenticatedMember.class);
         when(auth.require("Bearer valid")).thenReturn("member-1");
         when(auth.require(null)).thenThrow(new BusinessException(ErrorCode.UNAUTHORIZED));
         when(auth.require("Bearer invalid")).thenThrow(new BusinessException(ErrorCode.UNAUTHORIZED));
         when(auth.require("Bearer unavailable")).thenThrow(new BusinessException(ErrorCode.AUTH_SERVICE_UNAVAILABLE));
-        mvc = MockMvcBuilders.standaloneSetup(new PetController(new PetWebAdapter(service, mock(GetPetsUseCase.class), mock(UpdatePetUseCase.class), mock(com.louiekury.pet.pet.application.port.in.GetPetUseCase.class))))
+        mvc = MockMvcBuilders.standaloneSetup(new PetController(new PetWebAdapter(service, mock(GetPetsUseCase.class), mock(UpdatePetUseCase.class), mock(GetPetUseCase.class))))
             .addInterceptors(new PetRegistrationAuthInterceptor(auth))
             .setMessageConverters(RequestTestConverter.create())
             .setControllerAdvice(new GlobalExceptionHandler()).build();
@@ -158,7 +161,7 @@ class PetWebTest {
     @Test
     @DisplayName("토큰이 없으면 등록하지 않는다")
     void rejectsMissingToken() throws Exception {
-        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/pets")
+        mvc.perform(MockMvcRequestBuilders.post("/api/pets")
                 .header("X-User-Id", "forged").contentType(MediaType.APPLICATION_JSON).content(minimumJson()))
             .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
         verifyNoInteractions(insert);
@@ -176,7 +179,7 @@ class PetWebTest {
     @Test
     @DisplayName("유효하지 않은 토큰은 등록하지 않는다")
     void rejectsInvalidToken() throws Exception {
-        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/pets")
+        mvc.perform(MockMvcRequestBuilders.post("/api/pets")
                 .header("Authorization", "Bearer invalid").contentType(MediaType.APPLICATION_JSON).content(minimumJson()))
             .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
         verifyNoInteractions(insert);
@@ -185,7 +188,7 @@ class PetWebTest {
     @Test
     @DisplayName("인증 서비스 장애는 등록하지 않고 503을 반환한다")
     void rejectsWhenAuthenticationUnavailable() throws Exception {
-        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/pets")
+        mvc.perform(MockMvcRequestBuilders.post("/api/pets")
                 .header("Authorization", "Bearer unavailable").contentType(MediaType.APPLICATION_JSON).content(minimumJson()))
             .andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.code").value("AUTH_SERVICE_UNAVAILABLE"));
         verifyNoInteractions(insert);

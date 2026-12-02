@@ -2,7 +2,7 @@ package com.louiekury.pet.pet.support;
 
 import com.louiekury.pet.pet.application.port.out.GetPetBreedPort;
 import com.louiekury.pet.pet.application.port.out.GetPetSpeciesPort;
-import com.louiekury.pet.pet.domain.PetSpecies;
+import com.louiekury.pet.pet.domain.model.PetSpecies;
 import java.util.Optional;
 
 public final class CatalogFixtures {

@@ -1,6 +1,9 @@
 package com.louiekury.pet.pet.adapter.out.persistence;
 
-import com.louiekury.pet.pet.application.getpets.GetPetsQuery;
+import com.louiekury.pet.pet.application.port.in.dto.GetPetsQuery;
+import com.louiekury.pet.pet.application.port.out.GetPetBreedPort;
+import com.louiekury.pet.pet.domain.model.PetBreed;
+import com.louiekury.pet.pet.support.CatalogFixtures;
 import com.louiekury.pet.shared.exception.BusinessException;
 import com.louiekury.pet.shared.exception.ErrorCode;
 import com.mongodb.client.MongoClient;
@@ -9,6 +12,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.bson.Document;
 import org.junit.jupiter.api.AfterAll;
@@ -38,13 +42,13 @@ class PetListMongoIntegrationTest {
     void connectToDedicatedDatabase() {
         client = MongoClients.create(System.getenv("PET_TEST_MONGODB_URI"));
         template = new MongoTemplate(client, "pet_listing_test_" + UUID.randomUUID().toString().replace("-", ""));
-        adapter = new PetListPersistenceAdapter(template, com.louiekury.pet.pet.support.CatalogFixtures.species(), com.louiekury.pet.pet.support.CatalogFixtures.noBreeds());
+        adapter = new PetListPersistenceAdapter(template, CatalogFixtures.species(), CatalogFixtures.noBreeds());
     }
 
     @BeforeEach
     void clearOwnedTestCollections() {
-        adapter = new PetListPersistenceAdapter(template, com.louiekury.pet.pet.support.CatalogFixtures.species(),
-            com.louiekury.pet.pet.support.CatalogFixtures.noBreeds());
+        adapter = new PetListPersistenceAdapter(template, CatalogFixtures.species(),
+            CatalogFixtures.noBreeds());
         template.getCollection("pets").deleteMany(new Document());
         template.getCollection("pet_species").deleteMany(new Document());
     }
@@ -120,16 +124,16 @@ class PetListMongoIntegrationTest {
         template.getCollection("pets").insertMany(List.of(
             withBreed(pet("dog", "owner-a", CREATED), "dog-breed", "과거 강아지 품종"),
             withBreed(pet("cat", "owner-a", CREATED).append("speciesId", "cat"), "cat-breed", "과거 고양이 품종")));
-        var breeds = (com.louiekury.pet.pet.application.port.out.GetPetBreedPort) (species, breedId) -> {
+        var breeds = (GetPetBreedPort) (species, breedId) -> {
             if ("dog".equals(species.getSpeciesId()) && "dog-breed".equals(breedId)) {
-                return java.util.Optional.of(new com.louiekury.pet.pet.domain.PetBreed(species, breedId, "강아지 현재 품종"));
+                return Optional.of(new PetBreed(species, breedId, "강아지 현재 품종"));
             }
             if ("cat".equals(species.getSpeciesId()) && "cat-breed".equals(breedId)) {
-                return java.util.Optional.of(new com.louiekury.pet.pet.domain.PetBreed(species, breedId, "고양이 현재 품종"));
+                return Optional.of(new PetBreed(species, breedId, "고양이 현재 품종"));
             }
-            return java.util.Optional.empty();
+            return Optional.empty();
         };
-        adapter = new PetListPersistenceAdapter(template, com.louiekury.pet.pet.support.CatalogFixtures.species(), breeds);
+        adapter = new PetListPersistenceAdapter(template, CatalogFixtures.species(), breeds);
 
         var result = adapter.getPets(GetPetsQuery.of(0, 4, "owner-a"));
         assertThat(result.getContent()).extracting(item -> item.getBreedName())

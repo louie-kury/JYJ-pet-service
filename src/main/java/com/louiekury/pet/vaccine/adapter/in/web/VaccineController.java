@@ -1,5 +1,6 @@
 package com.louiekury.pet.vaccine.adapter.in.web;
 
+import com.louiekury.pet.global.swagger.VaccineControllerDocs;
 import com.louiekury.pet.global.web.response.ApiResponse;
 import com.louiekury.pet.vaccine.adapter.in.web.dto.request.CreateVaccineRequestDto;
 import com.louiekury.pet.vaccine.adapter.in.web.dto.response.VaccineResponseDto;

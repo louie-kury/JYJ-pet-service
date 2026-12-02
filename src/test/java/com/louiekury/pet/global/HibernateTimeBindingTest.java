@@ -12,6 +12,7 @@ import java.util.TimeZone;
 import java.util.concurrent.atomic.AtomicReference;
 import org.hibernate.boot.MetadataSources;
 import org.hibernate.boot.registry.StandardServiceRegistryBuilder;
+import org.hibernate.dialect.Dialect;
 import org.hibernate.engine.spi.SessionFactoryImplementor;
 import org.hibernate.type.descriptor.WrapperOptions;
 import org.hibernate.type.descriptor.java.LocalDateTimeJavaType;
@@ -20,7 +21,9 @@ import org.hibernate.type.spi.TypeConfiguration;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.env.YamlPropertySourceLoader;
+import org.springframework.core.env.EnumerablePropertySource;
 import org.springframework.core.io.ClassPathResource;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** 실제 DB 왕복이 아닌 Hibernate JDBC 바인딩 경계의 회귀 검사. */
@@ -30,7 +33,7 @@ class HibernateTimeBindingTest {
     void applicationSettingsPreserveKoreanWallTimeAtJdbcBoundary(String defaultZone) throws Exception {
         var builder = new StandardServiceRegistryBuilder();
         for (var source : new YamlPropertySourceLoader().load("application", new ClassPathResource("application.yaml"))) {
-            for (String name : ((org.springframework.core.env.EnumerablePropertySource<?>) source).getPropertyNames()) {
+            for (String name : ((EnumerablePropertySource<?>) source).getPropertyNames()) {
                 String prefix = "spring.jpa.properties.";
                 if (name.startsWith(prefix)) {
                     builder.applySetting(name.substring(prefix.length()), source.getProperty(name));
@@ -48,7 +51,7 @@ class HibernateTimeBindingTest {
                 TypeConfiguration types = factory.getTypeConfiguration();
                 JdbcTypeIndicators indicators = new JdbcTypeIndicators() {
                     public TypeConfiguration getTypeConfiguration() { return types; }
-                    public org.hibernate.dialect.Dialect getDialect() { return factory.getJdbcServices().getDialect(); }
+                    public Dialect getDialect() { return factory.getJdbcServices().getDialect(); }
                     public boolean isPreferJavaTimeJdbcTypesEnabled() {
                         return factory.getSessionFactoryOptions().isPreferJavaTimeJdbcTypesEnabled();
                     }

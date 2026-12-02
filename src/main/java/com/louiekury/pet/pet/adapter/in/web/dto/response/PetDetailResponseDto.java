@@ -1,7 +1,7 @@
 package com.louiekury.pet.pet.adapter.in.web.dto.response;
 
 import com.louiekury.pet.global.web.response.ApiTime;
-import com.louiekury.pet.pet.application.createpet.PetResult;
+import com.louiekury.pet.pet.application.port.in.dto.PetResult;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;

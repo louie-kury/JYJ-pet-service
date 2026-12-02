@@ -1,6 +1,6 @@
 package com.louiekury.pet.pet.adapter.in.web.dto.response;
 
-import com.louiekury.pet.pet.application.getpets.PetListItemResult;
+import com.louiekury.pet.pet.application.port.in.dto.PetListItemResult;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;

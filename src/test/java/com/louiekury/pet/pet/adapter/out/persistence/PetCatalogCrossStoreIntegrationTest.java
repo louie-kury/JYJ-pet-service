@@ -1,10 +1,10 @@
 package com.louiekury.pet.pet.adapter.out.persistence;
 
-import com.louiekury.pet.pet.application.createpet.CreatePetCommand;
-import com.louiekury.pet.pet.application.createpet.CreatePetService;
-import com.louiekury.pet.pet.application.getpets.GetPetsQuery;
-import com.louiekury.pet.pet.application.getpets.GetPetsService;
-import com.louiekury.pet.pet.application.updatepet.UpdatePetService;
+import com.louiekury.pet.pet.application.port.in.dto.CreatePetCommand;
+import com.louiekury.pet.pet.application.service.CreatePetService;
+import com.louiekury.pet.pet.application.port.in.dto.GetPetsQuery;
+import com.louiekury.pet.pet.application.service.GetPetsService;
+import com.louiekury.pet.pet.application.service.UpdatePetService;
 import com.louiekury.pet.shared.exception.BusinessException;
 import com.louiekury.pet.shared.exception.ErrorCode;
 import com.mongodb.client.MongoClient;
@@ -15,6 +15,7 @@ import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import org.bson.Document;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -90,7 +91,7 @@ class PetCatalogCrossStoreIntegrationTest {
             "FEMALE", null, null, null, null, "rabbit-owner"));
         assertThat(result.getSpecies().getSpeciesId()).isEqualTo(rabbitId);
         assertThat(result.getSpecies().getName()).isEqualTo("토끼");
-        assertThat(mongo.getCollection("pets").find(new org.bson.Document("_id", result.getPetId())).first()
+        assertThat(mongo.getCollection("pets").find(new Document("_id", result.getPetId())).first()
             .getString("speciesId")).isEqualTo(rabbitId);
     }
 

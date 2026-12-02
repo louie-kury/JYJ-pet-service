@@ -1,12 +1,12 @@
 package com.louiekury.pet.pet.application;
 
-import com.louiekury.pet.pet.application.getpets.GetPetsQuery;
-import com.louiekury.pet.pet.application.getpets.GetPetsResult;
-import com.louiekury.pet.pet.application.getpets.GetPetsService;
-import com.louiekury.pet.pet.application.getpets.PetListData;
-import com.louiekury.pet.pet.application.getpets.PetListPage;
+import com.louiekury.pet.pet.application.port.in.dto.GetPetsQuery;
+import com.louiekury.pet.pet.application.port.in.dto.GetPetsResult;
+import com.louiekury.pet.pet.application.service.GetPetsService;
+import com.louiekury.pet.pet.application.port.out.dto.PetListData;
+import com.louiekury.pet.pet.application.port.out.dto.PetListPage;
 import com.louiekury.pet.pet.application.port.out.GetPetsPort;
-import com.louiekury.pet.pet.domain.PetSpecies;
+import com.louiekury.pet.pet.domain.model.PetSpecies;
 import com.louiekury.pet.shared.exception.BusinessException;
 import com.louiekury.pet.shared.exception.ErrorCode;
 import java.time.Clock;
@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.mockito.Mockito;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -44,7 +45,7 @@ class GetPetsServiceTest {
     void rejectsMissingOwnerWithoutQueryingPets() {
         assertCode(() -> service.getPets(GetPetsQuery.of(0, 4, null)), ErrorCode.UNAUTHORIZED);
         assertCode(() -> service.getPets(GetPetsQuery.of(0, 4, " ")), ErrorCode.UNAUTHORIZED);
-        org.mockito.Mockito.verifyNoInteractions(pets);
+        Mockito.verifyNoInteractions(pets);
     }
 
     @Test

@@ -6,17 +6,21 @@ import com.louiekury.pet.pet.adapter.in.web.PetRegistrationAuthInterceptor;
 import com.louiekury.pet.shared.exception.BusinessException;
 import com.louiekury.pet.shared.exception.ErrorCode;
 import com.louiekury.pet.vaccination.adapter.in.web.VaccinationController;
-import com.louiekury.pet.vaccination.application.CreateVaccinationService;
-import com.louiekury.pet.vaccination.application.VaccinationPort;
+import com.louiekury.pet.vaccination.application.service.CreateVaccinationService;
+import com.louiekury.pet.vaccination.application.port.out.VaccinationPort;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.Optional;
+import org.assertj.core.api.ThrowableAssert;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -92,8 +96,8 @@ class VaccinationTest {
         assertThat(service.create("pet-1", "member-1", request, "key")).isEqualTo(result);
     }
 
-    @org.junit.jupiter.params.ParameterizedTest
-    @org.junit.jupiter.params.provider.CsvSource({
+    @ParameterizedTest
+    @CsvSource({
         "vaccinatedOn,+10000-01-01", "vaccinatedOn,-0001-12-31", "vaccinatedOn,2023-02-29",
         "nextVaccinationOn,+10000-01-01", "nextVaccinationOn,-0001-12-31", "nextVaccinationOn,2023-02-29"
     })
@@ -109,7 +113,7 @@ class VaccinationTest {
         verifyNoInteractions(port);
     }
 
-    private static void assertCode(org.assertj.core.api.ThrowableAssert.ThrowingCallable call, ErrorCode code) {
+    private static void assertCode(ThrowableAssert.ThrowingCallable call, ErrorCode code) {
         assertThatThrownBy(call).isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getErrorCode()).isEqualTo(code));
     }
 }

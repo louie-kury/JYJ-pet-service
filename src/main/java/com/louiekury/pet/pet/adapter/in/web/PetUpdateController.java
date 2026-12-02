@@ -1,5 +1,6 @@
 package com.louiekury.pet.pet.adapter.in.web;
 
+import com.louiekury.pet.global.swagger.PetUpdateControllerDocs;
 import com.louiekury.pet.global.web.response.ApiResponse;
 import com.louiekury.pet.pet.adapter.in.web.dto.request.UpdatePetRequest;
 import com.louiekury.pet.pet.adapter.in.web.dto.response.PetDetailResponseDto;

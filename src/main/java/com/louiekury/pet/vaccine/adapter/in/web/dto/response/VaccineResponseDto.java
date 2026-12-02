@@ -1,6 +1,6 @@
 package com.louiekury.pet.vaccine.adapter.in.web.dto.response;
 
-import com.louiekury.pet.vaccine.application.createvaccine.VaccineResult;
+import com.louiekury.pet.vaccine.application.port.in.dto.VaccineResult;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;

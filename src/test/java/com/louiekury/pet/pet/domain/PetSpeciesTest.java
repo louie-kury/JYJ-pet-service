@@ -1,5 +1,6 @@
 package com.louiekury.pet.pet.domain;
 
+import com.louiekury.pet.pet.domain.model.PetSpecies;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;

@@ -1,10 +1,11 @@
 package com.louiekury.pet.vaccination.adapter.in.web;
 
+import com.louiekury.pet.global.swagger.VaccinationControllerDocs;
 import com.louiekury.pet.global.web.response.ApiResponse;
 import com.louiekury.pet.pet.adapter.in.web.PetRegistrationAuthInterceptor;
 import com.louiekury.pet.shared.exception.BusinessException;
 import com.louiekury.pet.shared.exception.ErrorCode;
-import com.louiekury.pet.vaccination.application.CreateVaccinationService;
+import com.louiekury.pet.vaccination.application.service.CreateVaccinationService;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.Set;
