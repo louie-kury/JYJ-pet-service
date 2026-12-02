@@ -21,7 +21,7 @@ jobs:
         env:
           COMPOSE_DIR: ${{ vars.DEV_COMPOSE_DIR }}
           COMPOSE_SERVICE: ${{ vars.COMPOSE_SERVICE || 'pet-service' }}
-          DEPLOY_IMAGE: ${{ vars.IMAGE_REPOSITORY || format('{0}/pet', secrets.DOCKER_USERNAME) }}:${{ github.ref_name }}-${{ github.sha }}
+          DEPLOY_IMAGE: ${{ vars.IMAGE_REPOSITORY || format('{0}/pet', secrets.DOCKER_USERNAME) }}:latest
         run: |
           Set-Location -LiteralPath $env:COMPOSE_DIR -ErrorAction Stop
           $override = @"
