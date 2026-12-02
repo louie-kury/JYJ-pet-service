@@ -1,6 +1,6 @@
 package com.louiekury.pet.global.swagger;
 
-import com.louiekury.pet.vaccination.application.service.CreateVaccinationService;
+import com.louiekury.pet.vaccination.application.port.out.dto.Result;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -41,7 +41,7 @@ public interface VaccinationControllerDocs {
         content = @Content(schema = @Schema(implementation = ApiErrorSchema.class))
     )
     @ApiResponse(responseCode = "201", description = "성공")
-    ResponseEntity<com.louiekury.pet.global.web.response.ApiResponse<CreateVaccinationService.Result>> create(String petId,
+    ResponseEntity<com.louiekury.pet.global.web.response.ApiResponse<Result>> create(String petId,
             @Parameter(hidden = true) String caregiverId,
             String key,
             @RequestBody(required = true, content = @Content(schema = @Schema(implementation = VaccinationRequestSchema.class)))

@@ -37,7 +37,10 @@ public interface PetUpdateControllerDocs {
     )
     @ApiResponse(responseCode = "200", description = "성공")
     ResponseEntity<com.louiekury.pet.global.web.response.ApiResponse<PetDetailResponseDto>> updatePet(
-            String petId, @RequestBody(required = true, content = @Content(schema = @Schema(implementation = PetUpdateSchema.class)))
-            UpdatePetRequest request,
+            String petId,
+            @RequestBody(
+                required = true,
+                content = @Content(schema = @Schema(implementation = PetUpdateSchema.class))
+            ) UpdatePetRequest request,
             @Parameter(hidden = true) String caregiverId);
 }

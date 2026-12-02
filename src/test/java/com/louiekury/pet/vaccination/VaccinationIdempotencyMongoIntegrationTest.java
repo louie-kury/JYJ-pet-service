@@ -1,5 +1,6 @@
 package com.louiekury.pet.vaccination;
 
+import com.louiekury.pet.vaccination.application.port.out.dto.VaccineName;
 import org.junit.jupiter.api.*;
 import com.louiekury.pet.global.web.exception.GlobalExceptionHandler;
 import com.louiekury.pet.pet.adapter.in.web.PetRegistrationAuthInterceptor;
@@ -46,8 +47,8 @@ class VaccinationIdempotencyMongoIntegrationTest {
         mongo.getCollection("pets").insertMany(List.of(new Document("_id", "pet-1").append("caregiverId", "owner"),
             new Document("_id", "pet-2").append("caregiverId", "owner")));
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
-        when(jdbc.query(anyString(), ArgumentMatchers.<RowMapper<CreateVaccinationService.VaccineName>>any(), anyString()))
-            .thenReturn(List.of(new CreateVaccinationService.VaccineName("v1", "광견병")));
+        when(jdbc.query(anyString(), ArgumentMatchers.<RowMapper<VaccineName>>any(), anyString()))
+            .thenReturn(List.of(new VaccineName("v1", "광견병")));
         var service = new CreateVaccinationService(new VaccinationPersistenceAdapter(mongo, jdbc), Clock.systemUTC());
         mvc = MockMvcBuilders.standaloneSetup(new VaccinationController(service)).setControllerAdvice(new GlobalExceptionHandler())
             .defaultRequest(post("/").requestAttr(PetRegistrationAuthInterceptor.CAREGIVER_ID, "owner")).build();

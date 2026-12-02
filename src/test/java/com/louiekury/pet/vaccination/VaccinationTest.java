@@ -1,5 +1,7 @@
 package com.louiekury.pet.vaccination;
 
+import com.louiekury.pet.vaccination.application.port.out.dto.VaccineName;
+import com.louiekury.pet.vaccination.application.port.out.dto.Result;
 import com.louiekury.pet.global.security.AuthenticatedMember;
 import com.louiekury.pet.global.web.exception.GlobalExceptionHandler;
 import com.louiekury.pet.pet.adapter.in.web.PetRegistrationAuthInterceptor;
@@ -36,7 +38,7 @@ class VaccinationTest {
 
     @Test void savesOwnerRecordWithNameSnapshot() {
         when(port.isOwnedPet("pet-1", "member-1")).thenReturn(true);
-        when(port.findVaccineName("vaccine-1")).thenReturn(Optional.of(new CreateVaccinationService.VaccineName("vaccine-1", "광견병")));
+        when(port.findVaccineName("vaccine-1")).thenReturn(Optional.of(new VaccineName("vaccine-1", "광견병")));
         when(port.saveIfOwned(any(), eq("member-1"), isNull(), anyString())).thenReturn(true);
         var result = service.create("pet-1", "member-1", request, null);
         assertThat(result.vaccineName().name()).isEqualTo("광견병");
@@ -46,7 +48,7 @@ class VaccinationTest {
     @Test void responseTimestampMatchesMongoMillisecondPrecision() {
         var precise = new CreateVaccinationService(port, Clock.fixed(Instant.parse("2026-11-26T00:00:00.123456789Z"), ZoneOffset.UTC));
         when(port.isOwnedPet("pet-1", "member-1")).thenReturn(true);
-        when(port.findVaccineName("vaccine-1")).thenReturn(Optional.of(new CreateVaccinationService.VaccineName("vaccine-1", "광견병")));
+        when(port.findVaccineName("vaccine-1")).thenReturn(Optional.of(new VaccineName("vaccine-1", "광견병")));
         when(port.saveIfOwned(any(), eq("member-1"), isNull(), anyString())).thenReturn(true);
         assertThat(precise.create("pet-1", "member-1", request, null).createdAt()).isEqualTo(Instant.parse("2026-11-26T00:00:00.123Z"));
     }
@@ -61,7 +63,7 @@ class VaccinationTest {
     }
     @Test void rejectsPetDeletedBetweenCheckAndWrite() {
         when(port.isOwnedPet("pet-1", "member-1")).thenReturn(true);
-        when(port.findVaccineName(any())).thenReturn(Optional.of(new CreateVaccinationService.VaccineName("vaccine-1", "광견병")));
+        when(port.findVaccineName(any())).thenReturn(Optional.of(new VaccineName("vaccine-1", "광견병")));
         assertCode(() -> service.create("pet-1", "member-1", request, null), ErrorCode.NOT_FOUND);
     }
     @Test void rejectsMissingRequiredFields() {
@@ -88,8 +90,8 @@ class VaccinationTest {
     }
     @Test void identicalRequestReplaysWhenVaccineLookupReturnsDifferentCase() {
         var request = new CreateVaccinationService.Request("V1", LocalDate.parse("2024-02-29"), null, null, null, null);
-        var result = new CreateVaccinationService.Result("vaccination-1", "pet-1",
-            new CreateVaccinationService.VaccineName("v1", "광견병"), request.vaccinatedOn(),
+        var result = new Result("vaccination-1", "pet-1",
+            new VaccineName("v1", "광견병"), request.vaccinatedOn(),
             null, null, null, null, Instant.parse("2026-11-26T00:00:00Z"), Instant.parse("2026-11-26T00:00:00Z"));
         when(port.isOwnedPet("pet-1", "member-1")).thenReturn(true);
         when(port.findRequest("pet-1", "member-1", "key")).thenReturn(Optional.of(new VaccinationPort.SavedRequest(result, "V1")));

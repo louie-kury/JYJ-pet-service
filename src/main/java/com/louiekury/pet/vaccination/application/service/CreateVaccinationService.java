@@ -1,5 +1,7 @@
 package com.louiekury.pet.vaccination.application.service;
 
+import com.louiekury.pet.vaccination.application.port.out.dto.VaccineName;
+import com.louiekury.pet.vaccination.application.port.out.dto.Result;
 import com.louiekury.pet.vaccination.application.port.out.VaccinationPort;
 import com.louiekury.pet.vaccination.domain.model.Vaccination;
 import com.louiekury.pet.shared.exception.BusinessException;
@@ -20,10 +22,6 @@ public class CreateVaccinationService {
 
     public record Request(String vaccineNameId, LocalDate vaccinatedOn, LocalDate nextVaccinationOn,
             Integer doseNumber, String hospitalName, String memo) { }
-    public record VaccineName(String vaccineNameId, String name) { }
-    public record Result(String vaccinationId, String petId, VaccineName vaccineName, LocalDate vaccinatedOn,
-            LocalDate nextVaccinationOn, Integer doseNumber, String hospitalName, String memo,
-            Instant createdAt, Instant updatedAt) { }
 
     public Result create(String petId, String caregiverId, Request request, String key) {
         if (caregiverId == null || caregiverId.isBlank()) throw new BusinessException(ErrorCode.UNAUTHORIZED);
