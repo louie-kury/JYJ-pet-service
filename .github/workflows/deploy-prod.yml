@@ -21,7 +21,7 @@ jobs:
           KNOWN_HOSTS: ${{ secrets.EC2_KNOWN_HOSTS }}
           COMPOSE_DIR: ${{ vars.PROD_COMPOSE_DIR }}
           COMPOSE_SERVICE: ${{ vars.COMPOSE_SERVICE || 'pet-service' }}
-          DEPLOY_IMAGE: ${{ vars.IMAGE_REPOSITORY || format('{0}/pet', secrets.DOCKER_USERNAME) }}:${{ github.ref_name }}-${{ github.sha }}
+          DEPLOY_IMAGE: ${{ vars.IMAGE_REPOSITORY || format('{0}/pet', secrets.DOCKER_USERNAME) }}:latest
         run: |
           set -euo pipefail
           : "${EC2_HOST:?}" "${COMPOSE_DIR:?}" "${KNOWN_HOSTS:?}"
