@@ -1,10 +1,12 @@
 package com.louiekury.pet.vaccination;
 
+import com.louiekury.pet.vaccination.application.port.out.dto.VaccineName;
+import org.junit.jupiter.api.*;
 import com.louiekury.pet.global.web.exception.GlobalExceptionHandler;
 import com.louiekury.pet.pet.adapter.in.web.PetRegistrationAuthInterceptor;
 import com.louiekury.pet.vaccination.adapter.in.web.VaccinationController;
 import com.louiekury.pet.vaccination.adapter.out.persistence.VaccinationPersistenceAdapter;
-import com.louiekury.pet.vaccination.application.CreateVaccinationService;
+import com.louiekury.pet.vaccination.application.service.CreateVaccinationService;
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;
 import java.time.Clock;
@@ -14,13 +16,16 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import org.bson.Document;
-import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentMatchers;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -42,8 +47,8 @@ class VaccinationIdempotencyMongoIntegrationTest {
         mongo.getCollection("pets").insertMany(List.of(new Document("_id", "pet-1").append("caregiverId", "owner"),
             new Document("_id", "pet-2").append("caregiverId", "owner")));
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
-        when(jdbc.query(anyString(), org.mockito.ArgumentMatchers.<RowMapper<CreateVaccinationService.VaccineName>>any(), anyString()))
-            .thenReturn(List.of(new CreateVaccinationService.VaccineName("v1", "광견병")));
+        when(jdbc.query(anyString(), ArgumentMatchers.<RowMapper<VaccineName>>any(), anyString()))
+            .thenReturn(List.of(new VaccineName("v1", "광견병")));
         var service = new CreateVaccinationService(new VaccinationPersistenceAdapter(mongo, jdbc), Clock.systemUTC());
         mvc = MockMvcBuilders.standaloneSetup(new VaccinationController(service)).setControllerAdvice(new GlobalExceptionHandler())
             .defaultRequest(post("/").requestAttr(PetRegistrationAuthInterceptor.CAREGIVER_ID, "owner")).build();
@@ -94,8 +99,8 @@ class VaccinationIdempotencyMongoIntegrationTest {
         assertThat(entries("pet-2")).hasSize(1);
     }
 
-    @org.junit.jupiter.params.ParameterizedTest
-    @org.junit.jupiter.params.provider.ValueSource(strings = {
+    @ParameterizedTest
+    @ValueSource(strings = {
         "{\"vaccineNameId\":\"v2\",\"vaccinatedOn\":\"2024-02-29\"}",
         "{\"vaccineNameId\":\"v1\",\"vaccinatedOn\":\"2024-02-28\"}",
         "{\"vaccineNameId\":\"v1\",\"vaccinatedOn\":\"2024-02-29\",\"nextVaccinationOn\":\"2024-03-01\"}",
@@ -126,8 +131,8 @@ class VaccinationIdempotencyMongoIntegrationTest {
         assertThat(entries("pet-1")).hasSize(2);
     }
 
-    @org.junit.jupiter.params.ParameterizedTest
-    @org.junit.jupiter.params.provider.ValueSource(strings = {"", " ", "한글", "!"})
+    @ParameterizedTest
+    @ValueSource(strings = {"", " ", "한글", "!"})
     void rejectsInvalidKey(String key) throws Exception {
         submit("pet-1", key, BODY).andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
@@ -150,7 +155,7 @@ class VaccinationIdempotencyMongoIntegrationTest {
         assertThat(retry).isEqualTo(first);
     }
 
-    private org.springframework.test.web.servlet.ResultActions submit(String pet, String key, String body) throws Exception {
+    private ResultActions submit(String pet, String key, String body) throws Exception {
         return mvc.perform(post("/api/pets/" + pet + "/vaccinations").header("Idempotency-Key", key)
             .contentType(MediaType.APPLICATION_JSON).content(body));
     }

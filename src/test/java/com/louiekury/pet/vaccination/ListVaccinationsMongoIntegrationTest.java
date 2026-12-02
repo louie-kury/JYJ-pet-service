@@ -1,17 +1,15 @@
 package com.louiekury.pet.vaccination;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
 import com.louiekury.pet.shared.exception.BusinessException;
 import com.louiekury.pet.vaccination.adapter.out.persistence.ListVaccinationsAdapter;
-import com.louiekury.pet.vaccination.application.ListVaccinationsService;
+import com.louiekury.pet.vaccination.application.service.ListVaccinationsService;
 import com.mongodb.ConnectionString;
 import com.mongodb.MongoClientSettings;
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;
 import com.mongodb.event.CommandListener;
 import com.mongodb.event.CommandSucceededEvent;
+import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
@@ -20,6 +18,9 @@ import org.bson.Document;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.data.mongodb.core.MongoTemplate;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @EnabledIfEnvironmentVariable(named = "PET_TEST_MONGODB_URI", matches = ".+")
 class ListVaccinationsMongoIntegrationTest {
@@ -50,13 +51,13 @@ class ListVaccinationsMongoIntegrationTest {
                     .append("hospitalName", "동물병원");
                 Document deleted = new Document(live)
                     .append("vaccinationId", "v2")
-                    .append("deletedAt", new java.util.Date());
+                    .append("deletedAt", new Date());
                 mongo.getCollection("pets").insertOne(new Document("_id", "pet")
                     .append("caregiverId", "owner")
                     .append("vaccinations", List.of(live, deleted)));
                 mongo.getCollection("pets").insertOne(new Document("_id", "deleted")
                     .append("caregiverId", "owner")
-                    .append("deletedAt", new java.util.Date())
+                    .append("deletedAt", new Date())
                     .append("vaccinations", List.of(live)));
                 mongo.getCollection("pets").insertOne(new Document("_id", "empty")
                     .append("caregiverId", "owner"));

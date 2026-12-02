@@ -1,7 +1,12 @@
 package com.louiekury.pet.pet.adapter.out.persistence;
 
+import com.louiekury.pet.pet.application.port.in.dto.PetResult;
+import com.louiekury.pet.pet.domain.model.Pet;
+import com.louiekury.pet.pet.domain.model.PetSpecies;
+import com.louiekury.pet.pet.support.CatalogFixtures;
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;
+import java.time.Instant;
 import java.util.Date;
 import java.util.UUID;
 import org.bson.Document;
@@ -11,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.data.mongodb.core.MongoTemplate;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 @EnabledIfEnvironmentVariable(named = "PET_TEST_MONGODB_URI", matches = ".+")
@@ -22,7 +28,7 @@ class PetDetailMongoIntegrationTest {
     @BeforeAll void setup() {
         client = MongoClients.create(System.getenv("PET_TEST_MONGODB_URI"));
         mongo = new MongoTemplate(client, "pet_detail_test_" + UUID.randomUUID().toString().replace("-", ""));
-        adapter = new PetDetailPersistenceAdapter(mongo, new PetListPersistenceAdapter(mongo, com.louiekury.pet.pet.support.CatalogFixtures.species(), com.louiekury.pet.pet.support.CatalogFixtures.noBreeds()));
+        adapter = new PetDetailPersistenceAdapter(mongo, new PetListPersistenceAdapter(mongo, CatalogFixtures.species(), CatalogFixtures.noBreeds()));
         Date timestamp = new Date();
         mongo.getCollection("pets").insertOne(new Document("_id", "pet-1").append("caregiverId", "owner-1")
             .append("name", "루이").append("speciesId", "dog").append("sex", "MALE")
@@ -39,9 +45,9 @@ class PetDetailMongoIntegrationTest {
         assertThat(adapter.getPet("missing", "owner-1")).isEmpty();
     }
     @Test void authenticatedRegistrationStoresOwner() {
-        var species = new com.louiekury.pet.pet.domain.PetSpecies("dog", "강아지");
-        var pet = com.louiekury.pet.pet.domain.Pet.create("보리", species, null, null, null, "FEMALE", null, null, null);
-        var result = com.louiekury.pet.pet.application.createpet.PetResult.of(pet, null, java.time.Instant.now(), null);
+        var species = new PetSpecies("dog", "강아지");
+        var pet = Pet.create("보리", species, null, null, null, "FEMALE", null, null, null);
+        var result = PetResult.of(pet, null, Instant.now(), null);
         new PetPersistenceAdapter(mongo).createPet(result, null, "owner-1");
         assertThat(mongo.getCollection("pets").find(new Document("_id", result.getPetId())).first().getString("caregiverId"))
             .isEqualTo("owner-1");

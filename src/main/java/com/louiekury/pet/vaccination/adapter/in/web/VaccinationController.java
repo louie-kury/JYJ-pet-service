@@ -1,10 +1,12 @@
 package com.louiekury.pet.vaccination.adapter.in.web;
 
+import com.louiekury.pet.vaccination.application.port.out.dto.Result;
+import com.louiekury.pet.global.swagger.VaccinationControllerDocs;
 import com.louiekury.pet.global.web.response.ApiResponse;
 import com.louiekury.pet.pet.adapter.in.web.PetRegistrationAuthInterceptor;
 import com.louiekury.pet.shared.exception.BusinessException;
 import com.louiekury.pet.shared.exception.ErrorCode;
-import com.louiekury.pet.vaccination.application.CreateVaccinationService;
+import com.louiekury.pet.vaccination.application.service.CreateVaccinationService;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.Set;
@@ -29,7 +31,7 @@ public class VaccinationController implements VaccinationControllerDocs {
 
     @Override
     @PostMapping(value = "/api/pets/{petId}/vaccinations", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<ApiResponse<CreateVaccinationService.Result>> create(@PathVariable String petId,
+    public ResponseEntity<ApiResponse<Result>> create(@PathVariable String petId,
             @RequestAttribute(PetRegistrationAuthInterceptor.CAREGIVER_ID) String caregiverId,
             @RequestHeader(value = "Idempotency-Key", required = false) String key,
             @RequestBody JsonNode body) {

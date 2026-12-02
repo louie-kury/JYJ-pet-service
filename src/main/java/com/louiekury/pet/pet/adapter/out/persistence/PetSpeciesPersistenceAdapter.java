@@ -1,7 +1,7 @@
 package com.louiekury.pet.pet.adapter.out.persistence;
 
 import com.louiekury.pet.pet.application.port.out.GetPetSpeciesPort;
-import com.louiekury.pet.pet.domain.PetSpecies;
+import com.louiekury.pet.pet.domain.model.PetSpecies;
 import com.louiekury.pet.shared.exception.BusinessException;
 import com.louiekury.pet.shared.exception.ErrorCode;
 import java.util.HashMap;
@@ -25,10 +25,12 @@ public class PetSpeciesPersistenceAdapter implements GetPetSpeciesPort {
         try {
             List<PetSpecies> matches = jdbc.query("SELECT uuid, name FROM species WHERE BINARY uuid = BINARY ?",
                 (row, index) -> new PetSpecies(row.getString("uuid"), row.getString("name")), speciesId);
+
             if (matches.size() > 1 || matches.stream().anyMatch(item -> item.getSpeciesId() == null
                     || item.getSpeciesId().isBlank() || item.getName() == null || item.getName().isBlank())) {
                 throw new BusinessException(ErrorCode.REFERENCE_DATA_UNAVAILABLE);
             }
+
             return matches.stream().findFirst();
         } catch (DataAccessException exception) {
             throw new BusinessException(ErrorCode.REFERENCE_DATA_UNAVAILABLE, exception);
@@ -37,9 +39,11 @@ public class PetSpeciesPersistenceAdapter implements GetPetSpeciesPort {
 
     @Override
     public Map<String, PetSpecies> getPetSpeciesByIds(Set<String> ids) {
+
         if (ids.isEmpty()) {
             return Map.of();
         }
+
         try {
             List<PetSpecies> matches = new NamedParameterJdbcTemplate(jdbc).query(
                 "SELECT uuid, name FROM species WHERE BINARY uuid IN (:ids)", Map.of("ids", ids),

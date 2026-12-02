@@ -1,34 +1,44 @@
 package com.louiekury.pet.global.config;
 
+import com.louiekury.pet.global.security.AuthenticatedMember;
 import com.louiekury.pet.pet.adapter.in.web.PetController;
 import com.louiekury.pet.pet.adapter.in.web.PetDeleteController;
 import com.louiekury.pet.pet.adapter.in.web.PetDeleteWebAdapter;
 import com.louiekury.pet.pet.adapter.in.web.PetUpdateController;
 import com.louiekury.pet.pet.adapter.in.web.PetWebAdapter;
 import com.louiekury.pet.vaccination.adapter.in.web.VaccinationController;
-import com.louiekury.pet.vaccination.application.CreateVaccinationService;
+import com.louiekury.pet.vaccination.application.service.CreateVaccinationService;
 import com.louiekury.pet.vaccine.adapter.in.web.VaccineController;
 import com.louiekury.pet.vaccine.adapter.in.web.VaccineWebAdapter;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springdoc.core.configuration.SpringDocConfiguration;
+import org.springdoc.core.properties.SpringDocConfigProperties;
+import org.springdoc.webmvc.core.configuration.SpringDocWebMvcConfiguration;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(controllers = {PetController.class, PetDeleteController.class, PetUpdateController.class,
     VaccinationController.class, VaccineController.class}, properties = "springdoc.api-docs.enabled=true")
 @Import(OpenApiConfig.class)
-@org.springframework.boot.autoconfigure.ImportAutoConfiguration({
-    org.springdoc.core.configuration.SpringDocConfiguration.class,
-    org.springdoc.core.properties.SpringDocConfigProperties.class,
-    org.springdoc.webmvc.core.configuration.SpringDocWebMvcConfiguration.class
+@ImportAutoConfiguration({
+    SpringDocConfiguration.class,
+    SpringDocConfigProperties.class,
+    SpringDocWebMvcConfiguration.class
 })
 class OpenApiContractTest {
     @Autowired MockMvc mvc;
-    @MockitoBean com.louiekury.pet.global.security.AuthenticatedMember authenticatedMember;
+    @MockitoBean AuthenticatedMember authenticatedMember;
     @MockitoBean PetWebAdapter pets;
     @MockitoBean PetDeleteWebAdapter delete;
     @MockitoBean CreateVaccinationService vaccinations;
@@ -55,8 +65,8 @@ class OpenApiContractTest {
             .andExpect(jsonPath("$.components.schemas.VaccinationRequestSchema.properties.memo.type[1]").value("null"))
             .andExpect(jsonPath("$.components.schemas.PetUpdateSchema.properties.name.type").value("string"));
     }
-    @org.junit.jupiter.params.ParameterizedTest
-    @org.junit.jupiter.params.provider.CsvSource({
+    @ParameterizedTest
+    @CsvSource({
         "CreatePetRequestDto,breedId", "CreatePetRequestDto,profileMediaId", "CreatePetRequestDto,birth",
         "CreatePetRequestDto,isNeutered", "CreatePetRequestDto,weight", "CreatePetRequestDto,basicVaccinationCompleted",
         "PetUpdateSchema,breedId", "PetUpdateSchema,profileMediaId", "PetUpdateSchema,birth",
@@ -66,15 +76,15 @@ class OpenApiContractTest {
         mvc.perform(get("/v3/api-docs"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.components.schemas." + schema + ".properties." + field + ".type",
-                org.hamcrest.Matchers.hasItem("null")));
+                Matchers.hasItem("null")));
     }
 
-    @org.junit.jupiter.params.ParameterizedTest
-    @org.junit.jupiter.params.provider.ValueSource(strings = {"CreatePetRequestDto", "PetUpdateSchema"})
+    @ParameterizedTest
+    @ValueSource(strings = {"CreatePetRequestDto", "PetUpdateSchema"})
     void sexEnumeratesSupportedValues(String schema) throws Exception {
         mvc.perform(get("/v3/api-docs"))
             .andExpect(jsonPath("$.components.schemas." + schema + ".properties.sex.enum",
-                org.hamcrest.Matchers.containsInAnyOrder("MALE", "FEMALE")))
+                Matchers.containsInAnyOrder("MALE", "FEMALE")))
             .andExpect(jsonPath("$.components.schemas." + schema + ".properties.sex.type").value("string"));
     }
 
@@ -82,10 +92,10 @@ class OpenApiContractTest {
     void petDetailDocumentsQueryFailure() throws Exception {
         mvc.perform(get("/v3/api-docs"))
             .andExpect(jsonPath("$.paths['/api/pets/{petId}'].get.responses['503'].description",
-                org.hamcrest.Matchers.containsString("조회")));
+                Matchers.containsString("조회")));
     }
-    @org.junit.jupiter.params.ParameterizedTest
-    @org.junit.jupiter.params.provider.CsvSource({
+    @ParameterizedTest
+    @CsvSource({
         "CreatePetRequestDto,name", "CreatePetRequestDto,speciesId", "CreatePetRequestDto,sex",
         "PetUpdateSchema,name", "PetUpdateSchema,speciesId", "PetUpdateSchema,sex"
     })

@@ -2,9 +2,9 @@ package com.louiekury.pet.vaccination.adapter.out.persistence;
 
 import com.louiekury.pet.shared.exception.BusinessException;
 import com.louiekury.pet.shared.exception.ErrorCode;
-import com.louiekury.pet.vaccination.application.CreateVaccinationService.Result;
-import com.louiekury.pet.vaccination.application.CreateVaccinationService.VaccineName;
-import com.louiekury.pet.vaccination.application.VaccinationPort;
+import com.louiekury.pet.vaccination.application.port.out.dto.Result;
+import com.louiekury.pet.vaccination.application.port.out.dto.VaccineName;
+import com.louiekury.pet.vaccination.application.port.out.VaccinationPort;
 import com.mongodb.MongoException;
 import java.time.LocalDate;
 import java.util.Date;

@@ -1,12 +1,13 @@
 package com.louiekury.pet.pet.application;
 
-import com.louiekury.pet.pet.application.createpet.PetResult;
-import com.louiekury.pet.pet.application.createpet.CreatePetCommand;
+import com.louiekury.pet.pet.application.port.in.dto.CreatePetCommand;
+import com.louiekury.pet.pet.application.service.CreatePetService;
+import com.louiekury.pet.pet.application.port.in.dto.PetResult;
 import com.louiekury.pet.pet.application.port.out.CreatePetPort;
 import com.louiekury.pet.pet.application.port.out.GetPetBreedPort;
-import com.louiekury.pet.pet.application.createpet.CreatePetService;
-import com.louiekury.pet.pet.domain.PetSpecies;
-import com.louiekury.pet.pet.domain.PetBreed;
+import com.louiekury.pet.pet.domain.model.PetBreed;
+import com.louiekury.pet.pet.domain.model.PetSpecies;
+import com.louiekury.pet.pet.support.CatalogFixtures;
 import com.louiekury.pet.shared.exception.BusinessException;
 import com.louiekury.pet.shared.exception.ErrorCode;
 import java.math.BigDecimal;
@@ -19,8 +20,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -39,7 +41,7 @@ class CreatePetServiceTest {
     void setUp() {
         breeds = mock(GetPetBreedPort.class);
         insert = mock(CreatePetPort.class);
-        service = new CreatePetService(breeds, com.louiekury.pet.pet.support.CatalogFixtures.species(), insert, Clock.fixed(NOW, ZoneOffset.UTC));
+        service = new CreatePetService(breeds, CatalogFixtures.species(), insert, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     @Test
@@ -153,7 +155,7 @@ class CreatePetServiceTest {
     }
 
     @ParameterizedTest
-    @org.junit.jupiter.params.provider.NullAndEmptySource
+    @NullAndEmptySource
     @ValueSource(strings = {" ", "\t"})
     @DisplayName("소유자가 없거나 비어 있으면 등록하지 않는다")
     void rejectsMissingOwner(String owner) {

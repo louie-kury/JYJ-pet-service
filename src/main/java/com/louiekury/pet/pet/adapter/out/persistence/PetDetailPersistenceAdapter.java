@@ -1,6 +1,6 @@
 package com.louiekury.pet.pet.adapter.out.persistence;
 
-import com.louiekury.pet.pet.application.getpets.PetListData;
+import com.louiekury.pet.pet.application.port.out.dto.PetListData;
 import com.louiekury.pet.pet.application.port.out.GetPetPort;
 import com.louiekury.pet.shared.exception.BusinessException;
 import com.louiekury.pet.shared.exception.ErrorCode;
@@ -8,6 +8,7 @@ import com.mongodb.MongoException;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Date;
+import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.bson.Document;
@@ -36,7 +37,7 @@ public class PetDetailPersistenceAdapter implements GetPetPort {
             if (doc == null) {
                 return Optional.empty();
             }
-            PetListData summary = listAdapter.getPetData(doc, listAdapter.getCatalogs(java.util.List.of(doc)));
+            PetListData summary = listAdapter.getPetData(doc, listAdapter.getCatalogs(List.of(doc)));
             Object value = doc.get("weight");
             BigDecimal weight = value == null ? null : ((Decimal128) value).bigDecimalValue();
             return Optional.of(new Data(summary, doc.getBoolean("isNeutered"), weight,

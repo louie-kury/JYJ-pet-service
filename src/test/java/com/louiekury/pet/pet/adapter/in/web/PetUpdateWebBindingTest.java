@@ -11,7 +11,9 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -42,7 +44,7 @@ class PetUpdateWebBindingTest {
                 .content("{\"breedId\":null,\"name\":\"루이\"}"))
             .andExpect(status().isNotFound());
 
-        var changes = org.mockito.ArgumentCaptor.forClass(Map.class);
+        var changes = ArgumentCaptor.forClass(Map.class);
         verify(update).updatePet(eq("pet"), changes.capture(), eq("owner"));
         assertThat(changes.getValue()).containsEntry("breedId", null).containsEntry("name", "루이")
             .doesNotContainKey("birth");
@@ -63,7 +65,7 @@ class PetUpdateWebBindingTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"birth\":" + birth + "}"))
             .andExpect(status().isBadRequest())
-            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.code").value("VALIDATION_ERROR"));
+            .andExpect(MockMvcResultMatchers.jsonPath("$.code").value("VALIDATION_ERROR"));
         verifyNoInteractions(update);
     }
 

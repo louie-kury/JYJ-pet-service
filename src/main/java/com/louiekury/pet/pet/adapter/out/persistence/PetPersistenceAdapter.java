@@ -1,6 +1,6 @@
 package com.louiekury.pet.pet.adapter.out.persistence;
 
-import com.louiekury.pet.pet.application.createpet.PetResult;
+import com.louiekury.pet.pet.application.port.in.dto.PetResult;
 import com.louiekury.pet.pet.application.port.out.CreatePetPort;
 import com.louiekury.pet.shared.exception.BusinessException;
 import com.louiekury.pet.shared.exception.ErrorCode;
@@ -9,6 +9,7 @@ import com.mongodb.MongoWriteException;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.bson.BsonDocument;
 import org.bson.Document;
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -56,24 +57,30 @@ public class PetPersistenceAdapter implements CreatePetPort {
     }
 
     private void verifyRequestKeyIndex(List<Document> indexes) {
+
         Document expectedKey = new Document("registration.requestKey", 1);
         Document expectedFilter = new Document("registration.requestKey", new Document("$type", "string"));
+
         boolean ready = indexes.stream().anyMatch(index -> REQUEST_KEY_INDEX.equals(index.getString("name"))
             && Boolean.TRUE.equals(index.getBoolean("unique"))
             && expectedKey.equals(index.get("key"))
             && expectedFilter.equals(index.get("partialFilterExpression"))
             && !Boolean.TRUE.equals(index.getBoolean("sparse")));
+
         if (!ready) {
             throw new BusinessException(ErrorCode.PERSISTENCE_UNAVAILABLE);
         }
     }
 
     private boolean isRequestKeyViolation(MongoWriteException exception) {
-        org.bson.BsonDocument details = exception.getError().getDetails();
+
+        BsonDocument details = exception.getError().getDetails();
+
         if (details != null && details.containsKey("keyPattern")) {
             return details.getDocument("keyPattern").equals(
-                org.bson.BsonDocument.parse("{\"registration.requestKey\":1}"));
+                BsonDocument.parse("{\"registration.requestKey\":1}"));
         }
+
         return exception.getError().getMessage().contains("index: " + REQUEST_KEY_INDEX + " dup key");
     }
 }

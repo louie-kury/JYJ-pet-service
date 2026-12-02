@@ -1,16 +1,17 @@
 package com.louiekury.pet.pet.adapter.out.persistence;
 
 import com.louiekury.pet.global.persistence.BaseDocument;
-import com.louiekury.pet.pet.application.createpet.PetResult;
+import com.louiekury.pet.pet.application.port.in.dto.PetResult;
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import lombok.Getter;
+import org.bson.types.Decimal128;
 import org.springframework.data.annotation.TypeAlias;
 import org.springframework.data.mongodb.core.mapping.Document;
-import org.springframework.data.mongodb.core.mapping.MongoId;
 import org.springframework.data.mongodb.core.mapping.Field;
 import org.springframework.data.mongodb.core.mapping.FieldType;
+import org.springframework.data.mongodb.core.mapping.MongoId;
 
 @Getter
 @TypeAlias("com.louiekury.pet.registration.adapter.out.persistence.PetMongoDocument")
@@ -67,7 +68,7 @@ public class PetMongoDocument extends BaseDocument {
         snapshot.put("sex", result.getSex());
         snapshot.put("isNeutered", result.getIsNeutered());
         snapshot.put("weight", result.getWeight() == null ? null
-            : new org.bson.types.Decimal128(result.getWeight()));
+            : new Decimal128(result.getWeight()));
         snapshot.put("basicVaccinationCompleted", result.getBasicVaccinationCompleted());
         snapshot.put("createdAt", result.getCreatedAt());
         snapshot.put("updatedAt", result.getUpdatedAt());

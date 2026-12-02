@@ -1,14 +1,15 @@
 package com.louiekury.pet.pet.adapter.out.persistence;
 
-import com.louiekury.pet.pet.application.port.out.UpdatePetPort;
-import com.louiekury.pet.pet.application.port.out.GetPetSpeciesPort;
 import com.louiekury.pet.pet.application.port.out.GetPetBreedPort;
-import com.louiekury.pet.pet.domain.PetSpecies;
-import com.louiekury.pet.pet.domain.PetBreed;
+import com.louiekury.pet.pet.application.port.out.GetPetSpeciesPort;
+import com.louiekury.pet.pet.application.port.out.UpdatePetPort;
+import com.louiekury.pet.pet.domain.model.PetBreed;
+import com.louiekury.pet.pet.domain.model.PetSpecies;
 import com.louiekury.pet.shared.exception.BusinessException;
 import com.louiekury.pet.shared.exception.ErrorCode;
 import com.mongodb.MongoException;
 import java.math.BigDecimal;
+import java.time.DateTimeException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Date;
@@ -52,7 +53,7 @@ public class PetUpdatePersistenceAdapter implements UpdatePetPort {
                 doc.getString("sex"), doc.getBoolean("isNeutered"), decimal,
                 doc.getBoolean("basicVaccinationCompleted"), instant(doc.get("createdAt")),
                 instant(doc.get("updatedAt"))));
-        } catch (DataAccessException | MongoException | ClassCastException | java.time.DateTimeException e) {
+        } catch (DataAccessException | MongoException | ClassCastException | DateTimeException e) {
             throw new BusinessException(ErrorCode.PERSISTENCE_UNAVAILABLE, e);
         }
     }

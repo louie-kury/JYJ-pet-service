@@ -1,8 +1,10 @@
 package com.louiekury.pet.pet.adapter.out.persistence;
 
-import com.louiekury.pet.pet.domain.PetSpecies;
+import com.louiekury.pet.pet.domain.model.PetSpecies;
 import com.louiekury.pet.shared.exception.BusinessException;
 import com.louiekury.pet.shared.exception.ErrorCode;
+import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -42,7 +44,7 @@ class PetCatalogMysqlIntegrationTest {
             assertThat(value.getName()).isEqualTo("토끼");
         });
         assertThat(species.getPetSpecies("missing")).isEmpty();
-        assertThat(species.getPetSpecies(dogId.toUpperCase(java.util.Locale.ROOT))).isEmpty();
+        assertThat(species.getPetSpecies(dogId.toUpperCase(Locale.ROOT))).isEmpty();
     }
 
     @Test
@@ -57,9 +59,9 @@ class PetCatalogMysqlIntegrationTest {
 
     @Test
     void readsCatalogForSeveralPetsInBatches() {
-        var speciesById = species.getPetSpeciesByIds(java.util.Set.of(dogId, catId, rabbitId));
+        var speciesById = species.getPetSpeciesByIds(Set.of(dogId, catId, rabbitId));
         assertThat(speciesById).containsKeys(dogId, catId, rabbitId);
-        var breedsById = breed.getPetBreedsByIds(speciesById, java.util.Set.of(poodleId));
+        var breedsById = breed.getPetBreedsByIds(speciesById, Set.of(poodleId));
         assertThat(breedsById.get(poodleId).getName()).isEqualTo("푸들");
         assertThat(breedsById.get(poodleId).getSpecies().getSpeciesId()).isEqualTo(dogId);
     }

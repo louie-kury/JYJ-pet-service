@@ -1,13 +1,16 @@
 package com.louiekury.pet.pet.adapter.in.web;
 
+import org.junit.jupiter.api.*;
 import com.louiekury.pet.global.web.exception.GlobalExceptionHandler;
 import com.louiekury.pet.pet.adapter.out.persistence.PetBreedPersistenceAdapter;
 import com.louiekury.pet.pet.adapter.out.persistence.PetListPersistenceAdapter;
 import com.louiekury.pet.pet.adapter.out.persistence.PetUpdatePersistenceAdapter;
-import com.louiekury.pet.pet.application.getpets.GetPetsQuery;
+import com.louiekury.pet.pet.application.port.in.dto.GetPetsQuery;
 import com.louiekury.pet.pet.application.port.in.CreatePetUseCase;
+import com.louiekury.pet.pet.application.port.in.GetPetUseCase;
 import com.louiekury.pet.pet.application.port.in.GetPetsUseCase;
-import com.louiekury.pet.pet.application.updatepet.UpdatePetService;
+import com.louiekury.pet.pet.application.service.UpdatePetService;
+import com.louiekury.pet.pet.support.CatalogFixtures;
 import com.louiekury.pet.shared.exception.BusinessException;
 import com.louiekury.pet.shared.exception.ErrorCode;
 import com.mongodb.client.MongoClient;
@@ -15,11 +18,12 @@ import com.mongodb.client.MongoClients;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 import java.util.UUID;
 import org.bson.Document;
 import org.bson.types.Decimal128;
-import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -46,10 +50,10 @@ class PetUpdateMongoIntegrationTest {
     void connect() {
         client = MongoClients.create(System.getenv("PET_TEST_MONGODB_URI"));
         mongo = new MongoTemplate(client, "pet_update_test_" + UUID.randomUUID().toString().replace("-", ""));
-        var service = new UpdatePetService(new PetUpdatePersistenceAdapter(mongo, com.louiekury.pet.pet.support.CatalogFixtures.species(), com.louiekury.pet.pet.support.CatalogFixtures.noBreeds()), com.louiekury.pet.pet.support.CatalogFixtures.noBreeds(), com.louiekury.pet.pet.support.CatalogFixtures.species(),
+        var service = new UpdatePetService(new PetUpdatePersistenceAdapter(mongo, CatalogFixtures.species(), CatalogFixtures.noBreeds()), CatalogFixtures.noBreeds(), CatalogFixtures.species(),
             Clock.fixed(Instant.parse("2026-11-25T00:00:00Z"), ZoneOffset.UTC));
         mvc = MockMvcBuilders.standaloneSetup(new PetUpdateController(new PetWebAdapter(
-            mock(CreatePetUseCase.class), mock(GetPetsUseCase.class), service, mock(com.louiekury.pet.pet.application.port.in.GetPetUseCase.class))))
+            mock(CreatePetUseCase.class), mock(GetPetsUseCase.class), service, mock(GetPetUseCase.class))))
             .setMessageConverters(RequestTestConverter.create())
             .setControllerAdvice(new GlobalExceptionHandler())
             .defaultRequest(patch("/").requestAttr(PetRegistrationAuthInterceptor.CAREGIVER_ID, "owner-a"))
@@ -125,7 +129,7 @@ class PetUpdateMongoIntegrationTest {
         mongo.getCollection("pets").updateOne(new Document("_id", "pet-1"),
             new Document("$set", new Document("breedId", "breed-dog")));
         mongo.getCollection("pet_species").insertOne(new Document("_id", "dog")
-            .append("breeds", java.util.List.of(new Document("breedId", "breed-dog").append("name", "품종").append("active", true))));
+            .append("breeds", List.of(new Document("breedId", "breed-dog").append("name", "품종").append("active", true))));
         Document before = stored("pet-1");
         mvc.perform(patch("/api/pets/pet-1").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"speciesId\":\"cat\"}"))
@@ -138,7 +142,7 @@ class PetUpdateMongoIntegrationTest {
     void malformedBreedCatalogRejectsUpdateWithoutMutation(String defect) throws Exception {
         mongo.getCollection("pets").updateOne(new Document("_id", "pet-1"),
             new Document("$set", new Document("breedId", "breed-dog")));
-        var breeds = new java.util.ArrayList<Document>();
+        var breeds = new ArrayList<Document>();
         breeds.add(new Document("breedId", "breed-dog").append("name", defect.equals("blank") ? " " : "품종"));
         if (defect.equals("duplicate")) {
             breeds.add(new Document("breedId", "breed-dog").append("name", "다른 이름"));
@@ -157,7 +161,7 @@ class PetUpdateMongoIntegrationTest {
     void clearingBreedSucceedsEvenWhenOldCatalogIsMalformed() throws Exception {
         mongo.getCollection("pets").updateOne(new Document("_id", "pet-1"),
             new Document("$set", new Document("breedId", "breed-dog")));
-        mongo.getCollection("pet_species").insertOne(new Document("_id", "dog").append("breeds", java.util.List.of(
+        mongo.getCollection("pet_species").insertOne(new Document("_id", "dog").append("breeds", List.of(
             new Document("breedId", "breed-dog").append("name", "첫 품종"),
             new Document("breedId", "breed-dog").append("name", "중복 품종"))));
 
@@ -176,7 +180,7 @@ class PetUpdateMongoIntegrationTest {
                 .append("registration.responseSnapshot", snapshot)));
 
         mongo.getCollection("pets").updateOne(new Document("_id", "pet-1"), new Document("$set", new Document("caregiverId", "owner-a")));
-        var page = new PetListPersistenceAdapter(mongo, com.louiekury.pet.pet.support.CatalogFixtures.species(), com.louiekury.pet.pet.support.CatalogFixtures.noBreeds()).getPets(GetPetsQuery.of(0, 4, "owner-a"));
+        var page = new PetListPersistenceAdapter(mongo, CatalogFixtures.species(), CatalogFixtures.noBreeds()).getPets(GetPetsQuery.of(0, 4, "owner-a"));
         assertThat(page.getContent()).hasSize(1);
         assertThat(page.getContent().get(0).getBreedName()).isEqualTo("이전 품종");
     }
@@ -222,7 +226,7 @@ class PetUpdateMongoIntegrationTest {
         Document before = stored("pet-1");
 
         mongo.getCollection("pets").updateOne(new Document("_id", "pet-1"), new Document("$set", new Document("caregiverId", "owner-a")));
-        assertThatThrownBy(() -> new PetListPersistenceAdapter(mongo, com.louiekury.pet.pet.support.CatalogFixtures.species(), com.louiekury.pet.pet.support.CatalogFixtures.noBreeds()).getPets(GetPetsQuery.of(0, 4, "owner-a")))
+        assertThatThrownBy(() -> new PetListPersistenceAdapter(mongo, CatalogFixtures.species(), CatalogFixtures.noBreeds()).getPets(GetPetsQuery.of(0, 4, "owner-a")))
             .isInstanceOfSatisfying(BusinessException.class,
                 error -> assertThat(error.getErrorCode()).isEqualTo(ErrorCode.REFERENCE_DATA_UNAVAILABLE));
         mongo.getCollection("pets").updateOne(new Document("_id", "pet-1"), new Document("$set", new Document("caregiverId", "owner-a")));
@@ -238,12 +242,12 @@ class PetUpdateMongoIntegrationTest {
         mongo.getCollection("pets").updateOne(new Document("_id", "pet-1"),
             new Document("$set", new Document("speciesId", "missing").append("breedId", "old-breed")));
         Document before = stored("pet-1");
-        var species = com.louiekury.pet.pet.support.CatalogFixtures.species();
-        var breeds = com.louiekury.pet.pet.support.CatalogFixtures.noBreeds();
+        var species = CatalogFixtures.species();
+        var breeds = CatalogFixtures.noBreeds();
         var service = new UpdatePetService(new PetUpdatePersistenceAdapter(mongo, species, breeds), breeds, species,
             Clock.fixed(Instant.parse("2026-11-25T00:00:00Z"), ZoneOffset.UTC));
         var controller = new PetUpdateController(new PetWebAdapter(mock(CreatePetUseCase.class),
-            mock(GetPetsUseCase.class), service, mock(com.louiekury.pet.pet.application.port.in.GetPetUseCase.class)));
+            mock(GetPetsUseCase.class), service, mock(GetPetUseCase.class)));
         var localMvc = MockMvcBuilders.standaloneSetup(controller).setMessageConverters(RequestTestConverter.create())
             .setControllerAdvice(new GlobalExceptionHandler())
             .defaultRequest(patch("/").requestAttr(PetRegistrationAuthInterceptor.CAREGIVER_ID, "owner-a")).build();

@@ -5,10 +5,10 @@ import com.louiekury.pet.pet.adapter.in.web.dto.request.CreatePetRequestDto;
 import com.louiekury.pet.pet.adapter.in.web.dto.request.UpdatePetRequest;
 import com.louiekury.pet.pet.adapter.in.web.dto.response.PetDetailResponseDto;
 import com.louiekury.pet.pet.adapter.in.web.dto.response.PetListResponseDto;
-import com.louiekury.pet.pet.application.createpet.CreatePetCommand;
-import com.louiekury.pet.pet.application.createpet.PetResult;
-import com.louiekury.pet.pet.application.getpets.GetPetsQuery;
-import com.louiekury.pet.pet.application.getpets.GetPetsResult;
+import com.louiekury.pet.pet.application.port.in.dto.CreatePetCommand;
+import com.louiekury.pet.pet.application.port.in.dto.PetResult;
+import com.louiekury.pet.pet.application.port.in.dto.GetPetsQuery;
+import com.louiekury.pet.pet.application.port.in.dto.GetPetsResult;
 import com.louiekury.pet.pet.application.port.in.CreatePetUseCase;
 import com.louiekury.pet.pet.application.port.in.GetPetUseCase;
 import com.louiekury.pet.pet.application.port.in.GetPetsUseCase;
@@ -30,12 +30,13 @@ public class PetWebAdapter {
     private final GetPetUseCase getPetService;
 
     public ResponseEntity<ApiResponse<PetDetailResponseDto>> getPet(String id, String caregiverId) {
+
         return ResponseEntity.ok(ApiResponse.success(PetDetailResponseDto.from(getPetService.getPet(id, caregiverId))));
     }
 
-    public ResponseEntity<ApiResponse<PetDetailResponseDto>> updatePet(
-            String id, UpdatePetRequest request, String caregiverId) {
+    public ResponseEntity<ApiResponse<PetDetailResponseDto>> updatePet(String id, UpdatePetRequest request, String caregiverId) {
         PetResult result = updatePetUseCase.updatePet(id, toChanges(request), caregiverId);
+
         return ResponseEntity.ok(ApiResponse.success(PetDetailResponseDto.from(result)));
     }
 
@@ -68,21 +69,36 @@ public class PetWebAdapter {
         if (request.getBasicVaccinationCompleted().isPresent()) {
             changes.put("basicVaccinationCompleted", request.getBasicVaccinationCompleted().getValue());
         }
+
         return changes;
     }
 
     public ResponseEntity<ApiResponse<PetListResponseDto>> getPets(int page, int size, String caregiverId) {
         GetPetsResult result = getPetsUseCase.getPets(GetPetsQuery.of(page, size, caregiverId));
+
         return ResponseEntity.ok(ApiResponse.success(PetListResponseDto.from(result)));
     }
 
-    public ResponseEntity<ApiResponse<PetDetailResponseDto>> createPet(
-            CreatePetRequestDto request, String idempotencyKey, String caregiverId) {
-        PetResult result = createPetUseCase.createPet(CreatePetCommand.of(request.getName(),
-            request.getSpeciesId(), request.getBreedId(), request.getProfileMediaId(),
-            request.getBirth(), request.getSex(), request.getIsNeutered(), request.getWeight(),
-            request.getBasicVaccinationCompleted(), idempotencyKey, caregiverId));
-        return ResponseEntity.created(URI.create("/api/pets/" + result.getPetId()))
-            .body(ApiResponse.success(PetDetailResponseDto.from(result)));
+    public ResponseEntity<ApiResponse<PetDetailResponseDto>> createPet(CreatePetRequestDto request, String idempotencyKey, String caregiverId) {
+
+        PetResult result = createPetUseCase.createPet(CreatePetCommand.of(
+            request.getName(),
+            request.getSpeciesId(),
+            request.getBreedId(),
+            request.getProfileMediaId(),
+            request.getBirth(),
+            request.getSex(),
+            request.getIsNeutered(),
+            request.getWeight(),
+            request.getBasicVaccinationCompleted(),
+            idempotencyKey,
+            caregiverId)
+        );
+
+        return ResponseEntity.created(
+            URI.create("/api/pets/" + result.getPetId())
+            )
+            .body(ApiResponse.success(PetDetailResponseDto.from(result))
+            );
     }
 }

@@ -1,7 +1,8 @@
 package com.louiekury.pet.global;
 
-import com.louiekury.pet.global.web.exception.GlobalExceptionHandler;
+import org.springframework.web.bind.annotation.*;
 import com.louiekury.pet.global.web.exception.ErrorCodeHttpMapper;
+import com.louiekury.pet.global.web.exception.GlobalExceptionHandler;
 import com.louiekury.pet.global.web.response.ApiResponse;
 import com.louiekury.pet.shared.exception.BusinessException;
 import com.louiekury.pet.shared.exception.ErrorCode;
@@ -12,10 +13,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.web.bind.annotation.*;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -47,7 +49,7 @@ class WebContractTest {
     }
 
     @ParameterizedTest
-    @org.junit.jupiter.params.provider.ValueSource(strings = {"custom-message", "cause"})
+    @ValueSource(strings = {"custom-message", "cause"})
     void internalBusinessErrorHidesSensitiveDetails(String construction) throws Exception {
         String body = mvc.perform(get("/contract/business-internal/" + construction))
             .andExpect(status().isInternalServerError())

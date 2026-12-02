@@ -1,6 +1,6 @@
 package com.louiekury.pet.pet.application.port.out;
 
-import com.louiekury.pet.pet.domain.PetSpecies;
+import com.louiekury.pet.pet.domain.model.PetSpecies;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;

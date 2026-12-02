@@ -1,24 +1,25 @@
 package com.louiekury.pet.pet.application;
 
-import com.louiekury.pet.pet.application.createpet.CreatePetCommand;
-import com.louiekury.pet.pet.application.createpet.CreatePetService;
-import com.louiekury.pet.pet.application.createpet.PetResult;
+import com.louiekury.pet.pet.application.port.in.dto.CreatePetCommand;
+import com.louiekury.pet.pet.application.service.CreatePetService;
+import com.louiekury.pet.pet.application.port.in.dto.PetResult;
+import com.louiekury.pet.pet.application.port.out.CreatePetPort;
+import com.louiekury.pet.pet.application.port.out.GetPetBreedPort;
+import com.louiekury.pet.pet.support.CatalogFixtures;
 import com.louiekury.pet.shared.exception.BusinessException;
 import com.louiekury.pet.shared.exception.ErrorCode;
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
-import static org.mockito.Mockito.mock;
-import com.louiekury.pet.pet.application.port.out.CreatePetPort;
-import com.louiekury.pet.pet.application.port.out.GetPetBreedPort;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import static org.mockito.Mockito.mock;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -99,7 +100,7 @@ class CreatePetValidationTest {
 
     private static PetResult createWith(String name, String breed, String media, LocalDate birth,
             String sex, BigDecimal weight) {
-        CreatePetService service = new CreatePetService(mock(GetPetBreedPort.class), com.louiekury.pet.pet.support.CatalogFixtures.species(), mock(CreatePetPort.class),
+        CreatePetService service = new CreatePetService(mock(GetPetBreedPort.class), CatalogFixtures.species(), mock(CreatePetPort.class),
             Clock.fixed(Instant.parse("2026-11-23T00:00:00Z"), ZoneOffset.UTC));
         return service.createPet(CreatePetCommand.of(name, "dog", breed, media, birth, sex, null,
             weight, null, null, "member-1"));

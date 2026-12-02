@@ -1,6 +1,6 @@
 package com.louiekury.pet.vaccination.adapter.in.web;
 
-import com.louiekury.pet.vaccination.application.VaccinationPage;
+import com.louiekury.pet.vaccination.application.port.out.dto.VaccinationPage;
 import java.util.List;
 import lombok.AccessLevel;
 import lombok.Builder;

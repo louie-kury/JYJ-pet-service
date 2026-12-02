@@ -4,6 +4,7 @@ import com.mongodb.client.MongoDatabase;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import org.bson.Document;
 
@@ -97,7 +98,7 @@ public final class MongoRegistrationSchema {
             if (name.equals(index.getString("name"))) {
                 found = Boolean.TRUE.equals(index.getBoolean("unique")) && key.equals(index.get("key"))
                     && !Boolean.TRUE.equals(index.getBoolean("sparse"))
-                    && java.util.Objects.equals(partialFilter, index.get("partialFilterExpression"))
+                    && Objects.equals(partialFilter, index.get("partialFilterExpression"))
                     && index.get("collation") == null;
             }
         }

@@ -1,13 +1,14 @@
 package com.louiekury.pet.vaccine;
 
 import com.louiekury.pet.global.web.exception.GlobalExceptionHandler;
+import com.louiekury.pet.pet.adapter.in.web.RequestTestConverter;
 import com.louiekury.pet.shared.exception.BusinessException;
 import com.louiekury.pet.shared.exception.ErrorCode;
 import com.louiekury.pet.vaccine.adapter.in.web.VaccineController;
 import com.louiekury.pet.vaccine.adapter.in.web.VaccineWebAdapter;
-import com.louiekury.pet.vaccine.application.createvaccine.CreateVaccineService;
-import com.louiekury.pet.vaccine.application.createvaccine.VaccineResult;
-import com.louiekury.pet.vaccine.application.getvaccines.GetVaccinesService;
+import com.louiekury.pet.vaccine.application.service.CreateVaccineService;
+import com.louiekury.pet.vaccine.application.port.in.dto.VaccineResult;
+import com.louiekury.pet.vaccine.application.service.GetVaccinesService;
 import com.louiekury.pet.vaccine.application.port.out.CreateVaccinePort;
 import com.louiekury.pet.vaccine.application.port.out.GetVaccinesPort;
 import java.util.List;
@@ -34,7 +35,7 @@ class VaccineWebTest {
         listPort = mock(GetVaccinesPort.class);
         mvc = MockMvcBuilders.standaloneSetup(new VaccineController(new VaccineWebAdapter(
             new CreateVaccineService(port), new GetVaccinesService(listPort))))
-            .setMessageConverters(com.louiekury.pet.pet.adapter.in.web.RequestTestConverter.create())
+            .setMessageConverters(RequestTestConverter.create())
             .setControllerAdvice(new GlobalExceptionHandler()).build();
     }
 

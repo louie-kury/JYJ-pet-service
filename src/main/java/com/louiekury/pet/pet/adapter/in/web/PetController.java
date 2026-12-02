@@ -1,5 +1,6 @@
 package com.louiekury.pet.pet.adapter.in.web;
 
+import com.louiekury.pet.global.swagger.PetControllerDocs;
 import com.louiekury.pet.global.web.response.ApiResponse;
 import org.springframework.web.bind.annotation.PathVariable;
 import com.louiekury.pet.pet.adapter.in.web.dto.request.CreatePetRequestDto;

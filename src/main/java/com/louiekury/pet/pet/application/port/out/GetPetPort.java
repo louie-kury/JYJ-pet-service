@@ -1,6 +1,6 @@
 package com.louiekury.pet.pet.application.port.out;
 
-import com.louiekury.pet.pet.application.getpets.PetListData;
+import com.louiekury.pet.pet.application.port.out.dto.PetListData;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Optional;

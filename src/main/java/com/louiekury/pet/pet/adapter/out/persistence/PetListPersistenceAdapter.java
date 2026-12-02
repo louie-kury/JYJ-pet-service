@@ -1,13 +1,13 @@
 package com.louiekury.pet.pet.adapter.out.persistence;
 
-import com.louiekury.pet.pet.application.getpets.GetPetsQuery;
-import com.louiekury.pet.pet.application.getpets.PetListData;
-import com.louiekury.pet.pet.application.getpets.PetListPage;
-import com.louiekury.pet.pet.application.port.out.GetPetsPort;
-import com.louiekury.pet.pet.application.port.out.GetPetSpeciesPort;
+import com.louiekury.pet.pet.application.port.in.dto.GetPetsQuery;
+import com.louiekury.pet.pet.application.port.out.dto.PetListData;
+import com.louiekury.pet.pet.application.port.out.dto.PetListPage;
 import com.louiekury.pet.pet.application.port.out.GetPetBreedPort;
-import com.louiekury.pet.pet.domain.PetBreed;
-import com.louiekury.pet.pet.domain.PetSpecies;
+import com.louiekury.pet.pet.application.port.out.GetPetSpeciesPort;
+import com.louiekury.pet.pet.application.port.out.GetPetsPort;
+import com.louiekury.pet.pet.domain.model.PetBreed;
+import com.louiekury.pet.pet.domain.model.PetSpecies;
 import com.louiekury.pet.shared.exception.BusinessException;
 import com.louiekury.pet.shared.exception.ErrorCode;
 import com.mongodb.MongoException;
@@ -15,6 +15,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -65,7 +66,7 @@ public class PetListPersistenceAdapter implements GetPetsPort {
         Set<String> speciesIds = pets.stream().map(pet -> getString(pet, "speciesId", false))
             .collect(Collectors.toSet());
         Set<String> breedIds = pets.stream().map(pet -> getString(pet, "breedId", true))
-            .filter(java.util.Objects::nonNull).collect(Collectors.toSet());
+            .filter(Objects::nonNull).collect(Collectors.toSet());
         Map<String, PetSpecies> species = speciesPort.getPetSpeciesByIds(speciesIds);
         return new CatalogCache(species, breedPort.getPetBreedsByIds(species, breedIds));
     }
