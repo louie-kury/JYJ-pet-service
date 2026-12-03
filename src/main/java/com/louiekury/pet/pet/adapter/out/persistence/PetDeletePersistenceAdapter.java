@@ -17,6 +17,7 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class PetDeletePersistenceAdapter implements DeletePetPort {
+
     private final MongoTemplate mongo;
 
     @Override

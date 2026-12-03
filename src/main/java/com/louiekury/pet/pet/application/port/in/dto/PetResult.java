@@ -69,6 +69,7 @@ public class PetResult {
     @Getter
     @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
     public static class Species {
+
         private final String speciesId;
         private final String name;
     }
@@ -76,6 +77,7 @@ public class PetResult {
     @Getter
     @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
     public static class Breed {
+
         private final String breedId;
         private final String name;
     }
@@ -83,6 +85,7 @@ public class PetResult {
     @Getter
     @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
     public static class Age {
+
         private final int years;
         private final int months;
     }

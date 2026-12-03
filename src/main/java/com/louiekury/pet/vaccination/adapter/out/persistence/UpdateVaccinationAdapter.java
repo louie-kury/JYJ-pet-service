@@ -23,6 +23,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 @RequiredArgsConstructor
 public class UpdateVaccinationAdapter implements UpdateVaccinationPort {
+
     private final MongoTemplate mongo;
     private final Clock clock;
 

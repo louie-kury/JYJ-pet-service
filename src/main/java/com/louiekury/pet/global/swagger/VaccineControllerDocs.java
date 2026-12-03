@@ -17,6 +17,7 @@ public interface VaccineControllerDocs {
         description = "접종명 조회 장애",
         content = @Content(schema = @Schema(implementation = ApiErrorSchema.class))
     )
+
     @ApiResponse(responseCode = "200", description = "성공")
     ResponseEntity<com.louiekury.pet.global.web.response.ApiResponse<List<VaccineResponseDto>>> getVaccines();
 
@@ -26,16 +27,19 @@ public interface VaccineControllerDocs {
         description = "입력 오류",
         content = @Content(schema = @Schema(implementation = ApiErrorSchema.class))
     )
+
     @ApiResponse(
         responseCode = "409",
         description = "접종명 중복",
         content = @Content(schema = @Schema(implementation = ApiErrorSchema.class))
     )
+
     @ApiResponse(
         responseCode = "503",
         description = "접종명 저장 장애",
         content = @Content(schema = @Schema(implementation = ApiErrorSchema.class))
     )
+
     @ApiResponse(responseCode = "201", description = "성공")
     ResponseEntity<com.louiekury.pet.global.web.response.ApiResponse<VaccineResponseDto>> createVaccine(CreateVaccineRequestDto request);
 }

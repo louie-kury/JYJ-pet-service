@@ -379,6 +379,32 @@ class MongoMigrationIntegrationTest {
         assertThat(run.exitCode()).as(run.output()).isZero();
     }
 
-    private record Running(Process process, Path output) { }
-    private record Run(int exitCode, String output) { }
+    private static class Running {
+        private final Process process;
+        private final Path output;
+        private Running(Process process, Path output) {
+            this.process = process;
+            this.output = output;
+        }
+        Process process() {
+            return process;
+        }
+        Path output() {
+            return output;
+        }
+    }
+    private static class Run {
+        private final int exitCode;
+        private final String output;
+        private Run(int exitCode, String output) {
+            this.exitCode = exitCode;
+            this.output = output;
+        }
+        int exitCode() {
+            return exitCode;
+        }
+        String output() {
+            return output;
+        }
+    }
 }

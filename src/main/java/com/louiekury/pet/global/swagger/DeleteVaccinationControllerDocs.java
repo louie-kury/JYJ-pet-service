@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.springframework.http.ResponseEntity;
 
 public interface DeleteVaccinationControllerDocs {
+
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "예방접종 이력 삭제")
     @ApiResponse(responseCode = "204", description = "삭제 성공", content = @Content)

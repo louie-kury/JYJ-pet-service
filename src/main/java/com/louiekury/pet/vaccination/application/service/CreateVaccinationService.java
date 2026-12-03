@@ -17,11 +17,55 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class CreateVaccinationService {
+
     private final VaccinationPort port;
     private final Clock clock;
 
-    public record Request(String vaccineNameId, LocalDate vaccinatedOn, LocalDate nextVaccinationOn,
-            Integer doseNumber, String hospitalName, String memo) { }
+    @lombok.Getter
+    @lombok.EqualsAndHashCode
+    @lombok.ToString
+    public static class Request {
+        private final String vaccineNameId;
+        private final LocalDate vaccinatedOn;
+        private final LocalDate nextVaccinationOn;
+        private final Integer doseNumber;
+        private final String hospitalName;
+        private final String memo;
+
+        public Request(
+            String vaccineNameId,
+            LocalDate vaccinatedOn,
+            LocalDate nextVaccinationOn,
+            Integer doseNumber,
+            String hospitalName,
+            String memo
+        ) {
+            this.vaccineNameId = vaccineNameId;
+            this.vaccinatedOn = vaccinatedOn;
+            this.nextVaccinationOn = nextVaccinationOn;
+            this.doseNumber = doseNumber;
+            this.hospitalName = hospitalName;
+            this.memo = memo;
+        }
+        public String vaccineNameId() {
+            return vaccineNameId;
+        }
+        public LocalDate vaccinatedOn() {
+            return vaccinatedOn;
+        }
+        public LocalDate nextVaccinationOn() {
+            return nextVaccinationOn;
+        }
+        public Integer doseNumber() {
+            return doseNumber;
+        }
+        public String hospitalName() {
+            return hospitalName;
+        }
+        public String memo() {
+            return memo;
+        }
+    }
 
     public Result create(String petId, String caregiverId, Request request, String key) {
         if (caregiverId == null || caregiverId.isBlank()) throw new BusinessException(ErrorCode.UNAUTHORIZED);
@@ -33,15 +77,20 @@ public class CreateVaccinationService {
             var previous = port.findRequest(petId, caregiverId, key);
             if (previous.isPresent()) return replay(previous.get(), request);
         }
+
         VaccineName name = port.findVaccineName(request.vaccineNameId())
             .orElseThrow(() -> new BusinessException(ErrorCode.VACCINE_NAME_NOT_FOUND));
+
         Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
+
         Vaccination vaccination = Vaccination.create(petId, name.vaccineNameId(), name.name(), request.vaccinatedOn(),
             request.nextVaccinationOn(), request.doseNumber(), request.hospitalName(), request.memo());
+
         Result result = new Result(vaccination.vaccinationId(), vaccination.petId(),
             new VaccineName(vaccination.vaccineNameId(), vaccination.vaccineName()), vaccination.vaccinatedOn(),
             vaccination.nextVaccinationOn(), vaccination.doseNumber(), vaccination.hospitalName(), vaccination.memo(),
             now, now);
+
         if (!port.saveIfOwned(result, caregiverId, key, request.vaccineNameId())) {
             if (key != null) {
                 var previous = port.findRequest(petId, caregiverId, key);
@@ -52,7 +101,9 @@ public class CreateVaccinationService {
         return result;
     }
     private static Result replay(VaccinationPort.SavedRequest saved, Request request) {
+
         Result result = saved.result();
+
         if (!Objects.equals(saved.vaccineNameId(), request.vaccineNameId())
                 || !Objects.equals(result.vaccinatedOn(), request.vaccinatedOn())
                 || !Objects.equals(result.nextVaccinationOn(), request.nextVaccinationOn())

@@ -20,16 +20,19 @@ public interface PetControllerDocs {
         description = "인증 필요",
         content = @Content(schema = @Schema(implementation = ApiErrorSchema.class))
     )
+
     @ApiResponse(
         responseCode = "404",
         description = "반려동물을 찾을 수 없음",
         content = @Content(schema = @Schema(implementation = ApiErrorSchema.class))
     )
+
     @ApiResponse(
         responseCode = "503",
         description = "인증 또는 반려동물 조회 장애",
         content = @Content(schema = @Schema(implementation = ApiErrorSchema.class))
     )
+
     @ApiResponse(responseCode = "200", description = "성공")
     ResponseEntity<com.louiekury.pet.global.web.response.ApiResponse<PetDetailResponseDto>> getPet(
             String petId,
@@ -42,11 +45,13 @@ public interface PetControllerDocs {
         description = "페이지 입력 오류",
         content = @Content(schema = @Schema(implementation = ApiErrorSchema.class))
     )
+
     @ApiResponse(
         responseCode = "401",
         description = "인증 필요",
         content = @Content(schema = @Schema(implementation = ApiErrorSchema.class))
     )
+
     @ApiResponse(
         responseCode = "503",
         description = "인증 또는 목록 조회 장애",
@@ -65,21 +70,25 @@ public interface PetControllerDocs {
         description = "입력 오류",
         content = @Content(schema = @Schema(implementation = ApiErrorSchema.class))
     )
+
     @ApiResponse(
         responseCode = "401",
         description = "인증 필요",
         content = @Content(schema = @Schema(implementation = ApiErrorSchema.class))
     )
+
     @ApiResponse(
         responseCode = "409",
         description = "멱등성 키 충돌",
         content = @Content(schema = @Schema(implementation = ApiErrorSchema.class))
     )
+
     @ApiResponse(
         responseCode = "503",
         description = "인증 또는 저장 장애",
         content = @Content(schema = @Schema(implementation = ApiErrorSchema.class))
     )
+
     @ApiResponse(responseCode = "201", description = "성공")
     ResponseEntity<com.louiekury.pet.global.web.response.ApiResponse<PetDetailResponseDto>> createPet(
             CreatePetRequestDto request,

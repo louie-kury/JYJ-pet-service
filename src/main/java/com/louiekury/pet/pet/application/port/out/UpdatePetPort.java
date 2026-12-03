@@ -9,6 +9,7 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
 public interface UpdatePetPort {
+
     @Getter
     @RequiredArgsConstructor
     class Data {
@@ -28,5 +29,6 @@ public interface UpdatePetPort {
     }
 
     Optional<Data> find(String id, Map<String, Object> changes, String caregiverId);
+
     boolean update(Data previous, Map<String, Object> changes, Instant updatedAt, String caregiverId);
 }

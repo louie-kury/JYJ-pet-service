@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 @EqualsAndHashCode
 @RequiredArgsConstructor
 public class PetSpecies {
+
     private final String speciesId;
     private final String name;
 }

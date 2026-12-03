@@ -18,6 +18,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 @RequiredArgsConstructor
 public class VaccinePersistenceAdapter implements CreateVaccinePort, GetVaccinesPort {
+
     private final JdbcTemplate jdbc;
     private final Clock clock;
 
