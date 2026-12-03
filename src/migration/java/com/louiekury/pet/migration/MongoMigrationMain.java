@@ -2,8 +2,10 @@ package com.louiekury.pet.migration;
 
 import com.mongodb.ConnectionString;
 import com.mongodb.MongoCommandException;
+import com.mongodb.MongoException;
 import com.mongodb.MongoWriteException;
 import com.mongodb.client.MongoDatabase;
+import com.mongodb.client.model.IndexOptions;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
@@ -26,6 +28,7 @@ import org.bson.Document;
 public final class MongoMigrationMain {
 
     private static final String CHANGELOG = "db/mongodb/changelog.xml";
+    private static String stage = "설정 확인";
 
     private MongoMigrationMain() {
     }
@@ -43,10 +46,45 @@ public final class MongoMigrationMain {
                 System.getenv("MONGODB_MIGRATION_DATABASE"));
             Scope.child(Map.of(Scope.Attr.ui.name(), new LoggerUIService()), () -> run(args[0], uri));
         } catch (Exception exception) {
-            System.err.println("MIGRATION_FAILED: DB 설정·구조·체크섬·권한·연결·락을 확인하세요. ("
-                + exception.getClass().getSimpleName() + ")");
+            System.err.println(diagnostic(exception));
             System.exit(1);
         }
+    }
+
+    static String diagnostic(Throwable failure) {
+        StringBuilder result = new StringBuilder("MIGRATION_FAILED: 단계=").append(stage);
+        Set<Throwable> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        for (Throwable cause = failure; cause != null && seen.add(cause); cause = cause.getCause()) {
+            result.append(" -> ").append(cause.getClass().getSimpleName());
+            if (cause instanceof MongoException mongo) {
+                result.append("(MongoDB 코드=").append(mongo.getCode()).append(')');
+                String message = mongo.getMessage();
+                if (message != null && message.toLowerCase(Locale.ROOT).contains("authentication failed")) {
+                    result.append("[인증 실패]");
+                }
+                if (message != null && message.toLowerCase(Locale.ROOT).contains("not allowed")) {
+                    result.append("[명령 또는 기능 허용되지 않음]");
+                }
+                if (message != null && message.toLowerCase(Locale.ROOT).contains("listdatabases")) {
+                    result.append("[listDatabases]");
+                }
+                if (message != null && message.toLowerCase(Locale.ROOT).contains("not authorized")) {
+                    result.append("[권한 부족]");
+                }
+                if (message != null) {
+                    String lower = message.toLowerCase(Locale.ROOT);
+                    for (String action : List.of("find", "listcollections", "listindexes", "insert", "update")) {
+                        if (lower.contains("action [" + action + "]")) result.append("[작업=").append(action).append(']');
+                    }
+                    if (lower.contains("on [admin.") || lower.contains("on admin ")) result.append("[대상=admin]");
+                    if (lower.contains("empty database name")) result.append("[DB 이름 비어 있음]");
+                    for (String command : List.of("getparameter", "buildinfo", "serverstatus", "collmod", "listcollections", "listindexes", "listdatabases", "aggregate", "find", "count", "admin", "system.version")) {
+                        if (lower.contains(command)) result.append("[키워드=").append(command).append(']');
+                    }
+                }
+            }
+        }
+        return result.toString();
     }
 
     public static String resolveUrl(String uri, String database) {
@@ -76,14 +114,19 @@ public final class MongoMigrationMain {
     }
 
     private static void run(String command, String uri) throws Exception {
+        stage = "DB 연결";
         try (var resources = new ClassLoaderResourceAccessor();
                 var database = DatabaseFactory.getInstance().openDatabase(uri, null, null, null, resources);
                 var liquibase = new Liquibase(CHANGELOG, resources, database)) {
+            ((MongoLiquibaseDatabase) database).setAdjustTrackingTablesOnStartup(false);
+            stage = "이력 및 락 초기화";
             initializeTrackingCollections(((MongoLiquibaseDatabase) database).getMongoDatabase());
+            stage = "마이그레이션 적용";
             if ("migrate".equals(command)) {
                 liquibase.update(new Contexts(), new LabelExpression());
                 System.out.println("MIGRATION_COMPLETE");
             } else {
+                stage = "상태 확인";
                 liquibase.validate();
                 var pending = liquibase.listUnrunChangeSets(new Contexts(), new LabelExpression());
                 System.out.println("MIGRATION_PENDING=" + pending.size());
@@ -109,6 +152,9 @@ public final class MongoMigrationMain {
                 }
             }
         }
+        database.getCollection("DATABASECHANGELOG").createIndex(
+            new Document("fileName", 1).append("author", 1).append("id", 1),
+            new IndexOptions().name("ui_DATABASECHANGELOG").unique(true));
         var locks = database.getCollection("DATABASECHANGELOGLOCK");
         for (Document existing : locks.find()) {
             if (!isValidLockDocument(existing)) {

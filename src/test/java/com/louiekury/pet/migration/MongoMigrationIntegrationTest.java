@@ -58,6 +58,11 @@ class MongoMigrationIntegrationTest {
         assertThat(history(database)).containsExactlyInAnyOrderElementsOf(history);
         assertThat(database.getCollection("pet_species").countDocuments()).isEqualTo(2);
         assertThat(database.getCollection("DATABASECHANGELOGLOCK").countDocuments()).isEqualTo(1);
+        assertThat(database.getCollection("DATABASECHANGELOG").listIndexes().into(new ArrayList<>()))
+            .anySatisfy(index -> {
+                assertThat(index.get("key")).isEqualTo(new Document("fileName", 1).append("author", 1).append("id", 1));
+                assertThat(index.getBoolean("unique")).isTrue();
+            });
     }
 
     @Test
