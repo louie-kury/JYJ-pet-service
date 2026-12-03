@@ -39,10 +39,18 @@ class UpdateVaccinationTest {
 
     @Test
     void changedVaccineNameIsResolvedAndMissingVaccineIsRejected() {
-        when(names.findVaccineName("new")).thenReturn(Optional.of(new VaccineName("new", "새 접종명")));
+        when(port.exists("p", "v", "owner")).thenReturn(true);
+        when(names.findVaccineName("new")).thenReturn(Optional.of(new VaccineName("canonical", "새 접종명")));
         expect(ErrorCode.NOT_FOUND, () -> service.update("p", "v", "owner", Map.of("vaccineNameId", "new")));
-        verify(port).update("p", "v", "owner", Map.of("vaccineNameId", "new", "vaccineName", "새 접종명"));
+        verify(port).update("p", "v", "owner", Map.of("vaccineNameId", "canonical", "vaccineName", "새 접종명"));
         expect(ErrorCode.VACCINE_NAME_NOT_FOUND, () -> service.update("p", "v", "owner", Map.of("vaccineNameId", "missing")));
+    }
+
+    @Test
+    void inaccessibleEntryDoesNotQueryVaccineCatalog() {
+        expect(ErrorCode.NOT_FOUND, () -> service.update("p", "v", "other", Map.of("vaccineNameId", "new")));
+        verifyNoInteractions(names);
+        verify(port, never()).update(any(), any(), any(), any());
     }
 
     @Test

@@ -83,6 +83,8 @@ class OpenApiContractTest {
         String json = mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
             .andReturn().getResponse().getContentAsString();
         String responseRef = JsonPath.read(json, "$.paths['/api/pets/{petId}/vaccinations/{vaccinationId}'].get.responses['200'].content['*/*'].schema['$ref']");
+        String patchRef = JsonPath.read(json, "$.paths['/api/pets/{petId}/vaccinations/{vaccinationId}'].patch.responses['200'].content['*/*'].schema['$ref']");
+        assertThat(patchRef).isEqualTo(responseRef);
         String responseName = responseRef.substring(responseRef.lastIndexOf('/') + 1);
         String detailRef = JsonPath.read(json, "$.components.schemas." + responseName + ".properties.data['$ref']");
         String detailName = detailRef.substring(detailRef.lastIndexOf('/') + 1);

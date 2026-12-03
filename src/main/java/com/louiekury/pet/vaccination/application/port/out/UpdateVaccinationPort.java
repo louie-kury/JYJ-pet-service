@@ -5,5 +5,7 @@ import java.util.Map;
 import java.util.Optional;
 
 public interface UpdateVaccinationPort {
+    boolean exists(String petId, String vaccinationId, String caregiverId);
+
     Optional<Result> update(String petId, String vaccinationId, String caregiverId, Map<String, Object> changes);
 }

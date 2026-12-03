@@ -30,11 +30,14 @@ public class UpdateVaccinationService implements UpdateVaccinationUseCase {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR);
         }
 
+        if (!port.exists(petId, vaccinationId, caregiverId)) throw new BusinessException(ErrorCode.NOT_FOUND);
+
         Map<String, Object> values = new LinkedHashMap<>(changes);
 
         if (changes.containsKey("vaccineNameId")) {
             var vaccine = vaccinationPort.findVaccineName((String) changes.get("vaccineNameId"))
                 .orElseThrow(() -> new BusinessException(ErrorCode.VACCINE_NAME_NOT_FOUND));
+            values.put("vaccineNameId", vaccine.vaccineNameId());
             values.put("vaccineName", vaccine.name());
         }
 
