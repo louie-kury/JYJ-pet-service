@@ -17,6 +17,7 @@ import tools.jackson.databind.JsonNode;
 @RestController
 @RequiredArgsConstructor
 public class UpdateVaccinationController implements UpdateVaccinationControllerDocs {
+
     private final UpdateVaccinationWebAdapter adapter;
 
     @Override

@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class PetDeleteWebAdapter {
+
     private final DeletePetUseCase deletePetUseCase;
 
     public ResponseEntity<Void> deletePet(String petId, String caregiverId) {

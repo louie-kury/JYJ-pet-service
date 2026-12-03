@@ -25,6 +25,7 @@ import tools.jackson.databind.JsonNode;
 @RestController
 @RequiredArgsConstructor
 public class VaccinationController implements VaccinationControllerDocs {
+
     private final CreateVaccinationService service;
     private static final Set<String> FIELDS = Set.of("vaccineNameId", "vaccinatedOn", "nextVaccinationOn",
         "doseNumber", "hospitalName", "memo");
@@ -35,28 +36,46 @@ public class VaccinationController implements VaccinationControllerDocs {
             @RequestAttribute(PetRegistrationAuthInterceptor.CAREGIVER_ID) String caregiverId,
             @RequestHeader(value = "Idempotency-Key", required = false) String key,
             @RequestBody JsonNode body) {
+
         if (!body.isObject()) throw invalid();
+
         body.propertyNames().forEach(name -> { if (!FIELDS.contains(name)) throw invalid(); });
         JsonNode dose = body.get("doseNumber");
+
         if (dose != null && !dose.isNull() && (!dose.isIntegralNumber() || !dose.canConvertToInt())) throw invalid();
+
         var request = new CreateVaccinationService.Request(text(body, "vaccineNameId"), date(body, "vaccinatedOn"),
             date(body, "nextVaccinationOn"), dose == null || dose.isNull() ? null : dose.intValue(),
             text(body, "hospitalName"), text(body, "memo"));
+
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(service.create(petId, caregiverId, request, key)));
     }
 
     private static String text(JsonNode body, String field) {
+
         JsonNode node = body.get(field);
+
         if (node == null || node.isNull()) return null;
+
         if (!node.isString()) throw invalid();
+
         return node.stringValue();
     }
+
     private static LocalDate date(JsonNode body, String field) {
+
         String value = text(body, field);
+
         if (value == null) return null;
+
         if (!value.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")) throw invalid();
-        try { return LocalDate.parse(value); }
-        catch (DateTimeParseException e) { throw invalid(); }
+
+        try {
+            return LocalDate.parse(value);
+        } catch (DateTimeParseException e) {
+            throw invalid();
+        }
     }
+
     private static BusinessException invalid() { return new BusinessException(ErrorCode.VALIDATION_ERROR); }
 }

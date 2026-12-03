@@ -19,6 +19,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 @RequiredArgsConstructor
 public class GetVaccinationAdapter implements GetVaccinationPort {
+
     private final MongoTemplate mongo;
 
     @Override

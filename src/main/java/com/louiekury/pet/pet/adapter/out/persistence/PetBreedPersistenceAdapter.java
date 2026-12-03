@@ -19,6 +19,7 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class PetBreedPersistenceAdapter implements GetPetBreedPort {
+
     private final JdbcTemplate jdbc;
 
     @Override

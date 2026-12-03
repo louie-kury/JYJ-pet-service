@@ -22,6 +22,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 @RequiredArgsConstructor
 public class VaccinationPersistenceAdapter implements VaccinationPort {
+
     private final MongoTemplate mongo;
     private final JdbcTemplate jdbc;
 

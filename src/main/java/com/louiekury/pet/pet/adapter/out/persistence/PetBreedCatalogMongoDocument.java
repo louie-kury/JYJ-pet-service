@@ -25,11 +25,14 @@ public class PetBreedCatalogMongoDocument {
     private List<Breed> breeds;
 
     public Optional<PetBreed> getPetBreed(PetSpecies species, String breedId) {
+
         if (!species.getSpeciesId().equals(id)) {
             throw new BusinessException(ErrorCode.REFERENCE_DATA_UNAVAILABLE);
         }
+
         PetBreed found = null;
         Set<String> breedIds = new HashSet<>();
+
         if (breeds != null) {
             for (Breed breed : breeds) {
                 if (breed == null || breed.breedId == null || breed.breedId.isBlank()
@@ -42,11 +45,13 @@ public class PetBreedCatalogMongoDocument {
                 }
             }
         }
+
         return Optional.ofNullable(found);
     }
 
     @Getter
     public static class Breed {
+
         private String breedId;
         private String name;
         private Boolean active;

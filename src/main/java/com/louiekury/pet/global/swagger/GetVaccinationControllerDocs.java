@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.springframework.http.ResponseEntity;
 
 public interface GetVaccinationControllerDocs {
+
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "예방접종 이력 상세 조회")
     @ApiResponse(responseCode = "200", description = "성공",

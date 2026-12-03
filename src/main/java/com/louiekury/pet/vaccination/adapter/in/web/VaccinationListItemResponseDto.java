@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 @Builder(access = AccessLevel.PRIVATE)
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public class VaccinationListItemResponseDto {
+
     private final String vaccinationId;
     private final VaccineNameResponseDto vaccineName;
     private final LocalDate vaccinatedOn;

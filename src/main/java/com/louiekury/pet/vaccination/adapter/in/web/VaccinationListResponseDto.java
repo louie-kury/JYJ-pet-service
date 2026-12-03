@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 @Builder(access = AccessLevel.PRIVATE)
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public class VaccinationListResponseDto {
+
     private final List<VaccinationListItemResponseDto> content;
     private final int page;
     private final int size;

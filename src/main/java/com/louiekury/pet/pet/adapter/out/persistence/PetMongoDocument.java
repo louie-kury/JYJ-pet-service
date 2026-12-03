@@ -20,20 +20,31 @@ public class PetMongoDocument extends BaseDocument {
 
     @MongoId(FieldType.STRING)
     private String id;
+
     @Field(write = Field.Write.ALWAYS)
     private String caregiverId;
+
     private String name;
+
     private String speciesId;
+
     private String breedId;
+
     private String profileMediaId;
+
     private String birth;
+
     private String sex;
+
     @Field(write = Field.Write.ALWAYS)
     private Boolean isNeutered;
+
     @Field(targetType = FieldType.DECIMAL128)
     private BigDecimal weight;
+
     @Field(write = Field.Write.ALWAYS)
     private Boolean basicVaccinationCompleted;
+
     private Map<String, Object> registration;
 
     public static PetMongoDocument from(PetResult result, String idempotencyKey) {
