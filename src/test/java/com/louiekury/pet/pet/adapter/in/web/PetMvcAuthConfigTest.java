@@ -1,6 +1,8 @@
 package com.louiekury.pet.pet.adapter.in.web;
 
 import com.louiekury.pet.global.security.AuthenticatedMember;
+import com.louiekury.pet.vaccination.adapter.in.web.UpdateVaccinationController;
+import com.louiekury.pet.vaccination.adapter.in.web.UpdateVaccinationWebAdapter;
 import com.louiekury.pet.global.web.exception.GlobalExceptionHandler;
 import com.louiekury.pet.pet.application.service.DeletePetService;
 import com.louiekury.pet.vaccination.adapter.in.web.GetVaccinationController;
@@ -44,6 +46,8 @@ class PetMvcAuthConfigTest {
         @Bean PetDeleteController deleteController(DeletePetService service) { return new PetDeleteController(new PetDeleteWebAdapter(service)); }
         @Bean GetVaccinationWebAdapter vaccinationAdapter() { return mock(GetVaccinationWebAdapter.class); }
         @Bean GetVaccinationController vaccinationController(GetVaccinationWebAdapter adapter) { return new GetVaccinationController(adapter); }
+        @Bean UpdateVaccinationWebAdapter updateVaccinationAdapter() { return mock(UpdateVaccinationWebAdapter.class); }
+        @Bean UpdateVaccinationController updateVaccinationController(UpdateVaccinationWebAdapter adapter) { return new UpdateVaccinationController(adapter); }
         @Bean GlobalExceptionHandler exceptionHandler() { return new GlobalExceptionHandler(); }
     }
 
@@ -114,6 +118,24 @@ class PetMvcAuthConfigTest {
                     .header("X-User-Id", "attacker"))
                 .andExpect(status().isOk());
             verify(adapter).getVaccination("pet-1", "v1", "owner-a");
+        }
+    }
+
+    @Test void vaccinationPatchUsesAuthenticatedOwner() throws Exception {
+        try (var context = context()) {
+            var auth = context.getBean(AuthenticatedMember.class);
+            var adapter = context.getBean(UpdateVaccinationWebAdapter.class);
+            when(auth.require(null)).thenThrow(new BusinessException(ErrorCode.UNAUTHORIZED));
+            when(auth.require("Bearer valid")).thenReturn("owner-a");
+            when(adapter.update(any(), any(), any(), any())).thenReturn(mock(com.louiekury.pet.vaccination.application.port.out.dto.Result.class));
+            var mvc = MockMvcBuilders.webAppContextSetup(context).build();
+            mvc.perform(patch("/api/pets/pet-1/vaccinations/v1").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isUnauthorized());
+            verifyNoInteractions(adapter);
+            mvc.perform(patch("/api/pets/pet-1/vaccinations/v1").header("Authorization", "Bearer valid")
+                .header("X-User-Id", "attacker").contentType(MediaType.APPLICATION_JSON).content("{\"memo\":null}"))
+                .andExpect(status().isOk());
+            verify(adapter).update(eq("pet-1"), eq("v1"), eq("owner-a"), any());
         }
     }
 

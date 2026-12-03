@@ -7,6 +7,8 @@ import com.louiekury.pet.pet.adapter.in.web.PetDeleteWebAdapter;
 import com.louiekury.pet.pet.adapter.in.web.PetUpdateController;
 import com.louiekury.pet.pet.adapter.in.web.PetWebAdapter;
 import com.louiekury.pet.vaccination.adapter.in.web.VaccinationController;
+import com.louiekury.pet.vaccination.adapter.in.web.UpdateVaccinationController;
+import com.louiekury.pet.vaccination.adapter.in.web.UpdateVaccinationWebAdapter;
 import com.louiekury.pet.vaccination.adapter.in.web.GetVaccinationController;
 import com.louiekury.pet.vaccination.adapter.in.web.GetVaccinationWebAdapter;
 import com.louiekury.pet.vaccination.application.service.CreateVaccinationService;
@@ -34,7 +36,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(controllers = {PetController.class, PetDeleteController.class, PetUpdateController.class,
-    VaccinationController.class, GetVaccinationController.class, VaccineController.class}, properties = "springdoc.api-docs.enabled=true")
+    VaccinationController.class, GetVaccinationController.class, UpdateVaccinationController.class, VaccineController.class}, properties = "springdoc.api-docs.enabled=true")
 @Import(OpenApiConfig.class)
 @ImportAutoConfiguration({
     SpringDocConfiguration.class,
@@ -48,6 +50,7 @@ class OpenApiContractTest {
     @MockitoBean PetDeleteWebAdapter delete;
     @MockitoBean CreateVaccinationService vaccinations;
     @MockitoBean GetVaccinationWebAdapter vaccinationDetail;
+    @MockitoBean UpdateVaccinationWebAdapter vaccinationUpdate;
     @MockitoBean VaccineWebAdapter vaccines;
 
     @Test
@@ -61,6 +64,8 @@ class OpenApiContractTest {
             .andExpect(jsonPath("$.paths['/api/pets/{petId}'].patch.security[0].bearerAuth").isArray())
             .andExpect(jsonPath("$.paths['/api/pets/{petId}'].patch.requestBody.content['application/json'].schema['$ref']").value("#/components/schemas/PetUpdateSchema"))
             .andExpect(jsonPath("$.paths['/api/pets/{petId}'].delete.responses['204']").exists())
+            .andExpect(jsonPath("$.paths['/api/pets/{petId}/vaccinations/{vaccinationId}'].patch.security[0].bearerAuth").isArray())
+            .andExpect(jsonPath("$.paths['/api/pets/{petId}/vaccinations/{vaccinationId}'].patch.requestBody.content['application/json'].schema['$ref']").value("#/components/schemas/UpdateVaccinationRequestSchema"))
             .andExpect(jsonPath("$.paths['/api/pets/{petId}/vaccinations'].post.responses['409']").exists())
             .andExpect(jsonPath("$.paths['/api/pets/{petId}/vaccinations'].post.security[0].bearerAuth").isArray())
             .andExpect(jsonPath("$.paths['/api/pets/{petId}/vaccinations'].post.requestBody.content['application/json'].schema['$ref']").value("#/components/schemas/VaccinationRequestSchema"))
