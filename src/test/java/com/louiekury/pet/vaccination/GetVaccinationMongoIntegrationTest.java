@@ -1,8 +1,18 @@
 package com.louiekury.pet.vaccination;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import com.louiekury.pet.vaccination.adapter.out.persistence.GetVaccinationAdapter;
+import com.louiekury.pet.vaccination.adapter.in.web.GetVaccinationController;
+import com.louiekury.pet.vaccination.adapter.in.web.GetVaccinationWebAdapter;
+import com.louiekury.pet.vaccination.application.service.GetVaccinationService;
+import com.louiekury.pet.global.web.exception.GlobalExceptionHandler;
+import com.louiekury.pet.pet.adapter.in.web.PetRegistrationAuthInterceptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import com.mongodb.client.MongoClients;
 import java.util.Date;
 import java.util.List;
@@ -44,6 +54,33 @@ class GetVaccinationMongoIntegrationTest {
                 assertThat(adapter.findOwned("pet", "v3", "owner")).isPresent();
                 assertThat(adapter.findOwned("otherPet", "v1", "owner")).isEmpty();
                 assertThat(adapter.findOwned("missing", "v1", "owner")).isEmpty();
+            } finally {
+                mongo.getDb().drop();
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"invalid-date", "wrong-type", "missing-date"})
+    void malformedStoredValuesReturnQueryUnavailable(String scenario) throws Exception {
+        try (var client = MongoClients.create(System.getenv("PET_TEST_MONGODB_URI"))) {
+            var mongo = new MongoTemplate(client, "vaccination_bad_value_" + UUID.randomUUID().toString().replace("-", ""));
+            try {
+                var entry = new Document("vaccinationId", "v1").append("vaccineNameId", "n1")
+                    .append("vaccineName", "광견병").append("vaccinatedOn", "2024-01-01")
+                    .append("createdAt", new Date(0)).append("updatedAt", new Date(0));
+                if (scenario.equals("invalid-date")) entry.put("vaccinatedOn", "not-a-date");
+                if (scenario.equals("wrong-type")) entry.put("doseNumber", "two");
+                if (scenario.equals("missing-date")) entry.remove("vaccinatedOn");
+                mongo.getCollection("pets").insertOne(new Document("_id", "pet").append("caregiverId", "owner")
+                    .append("vaccinations", List.of(entry)));
+                var service = new GetVaccinationService(new GetVaccinationAdapter(mongo));
+                var mvc = MockMvcBuilders.standaloneSetup(new GetVaccinationController(new GetVaccinationWebAdapter(service)))
+                    .setControllerAdvice(new GlobalExceptionHandler()).build();
+                mvc.perform(get("/api/pets/pet/vaccinations/v1")
+                        .requestAttr(PetRegistrationAuthInterceptor.CAREGIVER_ID, "owner"))
+                    .andExpect(status().isServiceUnavailable())
+                    .andExpect(jsonPath("$.code").value("PET_QUERY_UNAVAILABLE"));
             } finally {
                 mongo.getDb().drop();
             }

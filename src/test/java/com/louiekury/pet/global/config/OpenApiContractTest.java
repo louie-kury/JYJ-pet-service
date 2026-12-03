@@ -12,6 +12,8 @@ import com.louiekury.pet.vaccination.adapter.in.web.GetVaccinationWebAdapter;
 import com.louiekury.pet.vaccination.application.service.CreateVaccinationService;
 import com.louiekury.pet.vaccine.adapter.in.web.VaccineController;
 import com.louiekury.pet.vaccine.adapter.in.web.VaccineWebAdapter;
+import com.jayway.jsonpath.JsonPath;
+import java.util.List;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -27,6 +29,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -70,6 +73,21 @@ class OpenApiContractTest {
             .andExpect(jsonPath("$.components.schemas.VaccinationRequestSchema.properties.memo.type[1]").value("null"))
             .andExpect(jsonPath("$.components.schemas.PetUpdateSchema.properties.name.type").value("string"));
     }
+    @Test
+    void vaccinationDetailResponseAllowsExplicitNulls() throws Exception {
+        String json = mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString();
+        String responseRef = JsonPath.read(json, "$.paths['/api/pets/{petId}/vaccinations/{vaccinationId}'].get.responses['200'].content['*/*'].schema['$ref']");
+        String responseName = responseRef.substring(responseRef.lastIndexOf('/') + 1);
+        String detailRef = JsonPath.read(json, "$.components.schemas." + responseName + ".properties.data['$ref']");
+        String detailName = detailRef.substring(detailRef.lastIndexOf('/') + 1);
+        for (String field : List.of("nextVaccinationOn", "doseNumber", "hospitalName", "memo")) {
+            Object types = JsonPath.read(json, "$.components.schemas." + detailName + ".properties." + field + ".type");
+            assertThat(types).as(field).isInstanceOf(List.class);
+            assertThat(((List<?>) types).contains("null")).as(field).isTrue();
+        }
+    }
+
     @ParameterizedTest
     @CsvSource({
         "CreatePetRequestDto,breedId", "CreatePetRequestDto,profileMediaId", "CreatePetRequestDto,birth",

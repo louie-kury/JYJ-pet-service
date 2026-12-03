@@ -12,7 +12,8 @@ import org.springframework.http.ResponseEntity;
 public interface GetVaccinationControllerDocs {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "예방접종 이력 상세 조회")
-    @ApiResponse(responseCode = "200", description = "성공")
+    @ApiResponse(responseCode = "200", description = "성공",
+        content = @Content(schema = @Schema(implementation = VaccinationDetailResponseSchema.class)))
     @ApiResponse(responseCode = "401", description = "인증 필요",
         content = @Content(schema = @Schema(implementation = ApiErrorSchema.class)))
     @ApiResponse(responseCode = "404", description = "반려동물 또는 이력을 찾을 수 없음",

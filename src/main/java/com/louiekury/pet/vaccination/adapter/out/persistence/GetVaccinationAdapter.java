@@ -6,6 +6,7 @@ import com.louiekury.pet.vaccination.application.port.out.GetVaccinationPort;
 import com.louiekury.pet.vaccination.application.port.out.dto.Result;
 import com.louiekury.pet.vaccination.application.port.out.dto.VaccineName;
 import com.mongodb.MongoException;
+import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.Optional;
@@ -36,7 +37,8 @@ public class GetVaccinationAdapter implements GetVaccinationPort {
                 LocalDate.parse(saved.getString("vaccinatedOn")), next == null ? null : LocalDate.parse(next),
                 saved.getInteger("doseNumber"), saved.getString("hospitalName"), saved.getString("memo"),
                 saved.getDate("createdAt").toInstant(), saved.getDate("updatedAt").toInstant()));
-        } catch (DataAccessException | MongoException | IllegalArgumentException | NullPointerException e) {
+        } catch (DataAccessException | MongoException | IllegalArgumentException | NullPointerException
+                | DateTimeException | ClassCastException e) {
             throw new BusinessException(ErrorCode.PET_QUERY_UNAVAILABLE, e);
         }
     }

@@ -56,7 +56,15 @@ class GetVaccinationTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.data.vaccineName.name").value("광견병"))
             .andExpect(jsonPath("$.data.vaccinationId").value("v1"))
-            .andExpect(jsonPath("$.data.petId").value("pet"));
+            .andExpect(jsonPath("$.data.petId").value("pet"))
+            .andExpect(jsonPath("$.data.nextVaccinationOn").hasJsonPath())
+            .andExpect(jsonPath("$.data.nextVaccinationOn").value(org.hamcrest.Matchers.nullValue()))
+            .andExpect(jsonPath("$.data.doseNumber").hasJsonPath())
+            .andExpect(jsonPath("$.data.doseNumber").value(org.hamcrest.Matchers.nullValue()))
+            .andExpect(jsonPath("$.data.hospitalName").hasJsonPath())
+            .andExpect(jsonPath("$.data.hospitalName").value(org.hamcrest.Matchers.nullValue()))
+            .andExpect(jsonPath("$.data.memo").hasJsonPath())
+            .andExpect(jsonPath("$.data.memo").value(org.hamcrest.Matchers.nullValue()));
         mvc.perform(get("/api/pets/pet/vaccinations/missing")
                 .requestAttr(PetRegistrationAuthInterceptor.CAREGIVER_ID, "owner"))
             .andExpect(status().isNotFound());
