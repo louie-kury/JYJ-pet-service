@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/vaccine-names")
 @RequiredArgsConstructor
 public class VaccineController implements VaccineControllerDocs {
+
     private final VaccineWebAdapter adapter;
 
     @Override

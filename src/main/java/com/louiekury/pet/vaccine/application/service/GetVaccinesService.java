@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class GetVaccinesService implements GetVaccinesUseCase {
+
     private final GetVaccinesPort port;
 
     @Override

@@ -11,6 +11,7 @@ public interface GetPetPort {
     @Getter
     @RequiredArgsConstructor
     class Data {
+
         private final PetListData summary;
         private final Boolean neutered;
         private final BigDecimal weight;

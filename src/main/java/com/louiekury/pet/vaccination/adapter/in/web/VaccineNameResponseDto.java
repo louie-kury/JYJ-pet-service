@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 @Builder(access = AccessLevel.PRIVATE)
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public class VaccineNameResponseDto {
+
     private final String vaccineNameId;
     private final String name;
 

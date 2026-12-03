@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class ListVaccinationsWebAdapter {
+
     private final GetVaccinationsUseCase useCase;
 
     public ResponseEntity<ApiResponse<VaccinationListResponseDto>> getVaccinations(

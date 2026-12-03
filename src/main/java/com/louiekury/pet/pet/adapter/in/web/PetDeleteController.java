@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 @RequestMapping("/api/pets")
 public class PetDeleteController implements PetDeleteControllerDocs {
+
     private final PetDeleteWebAdapter adapter;
 
     @Override

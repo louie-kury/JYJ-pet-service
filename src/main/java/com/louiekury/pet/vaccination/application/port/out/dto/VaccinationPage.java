@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 @Builder(access = AccessLevel.PRIVATE)
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public class VaccinationPage {
+
     private final List<VaccinationSummary> content;
     private final int page;
     private final int size;

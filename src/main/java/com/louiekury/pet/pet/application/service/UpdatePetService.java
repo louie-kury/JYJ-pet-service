@@ -24,6 +24,7 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class UpdatePetService implements UpdatePetUseCase {
+
     private final UpdatePetPort port;
     private final GetPetBreedPort breedPort;
     private final GetPetSpeciesPort speciesPort;
@@ -31,9 +32,11 @@ public class UpdatePetService implements UpdatePetUseCase {
 
     @Override
     public PetResult updatePet(String id, Map<String, Object> changes, String caregiverId) {
+
         if (caregiverId == null || caregiverId.isBlank()) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED);
         }
+
         if (changes.isEmpty()) {
             throw new BusinessException(ErrorCode.EMPTY_UPDATE);
         }
@@ -42,6 +45,7 @@ public class UpdatePetService implements UpdatePetUseCase {
             UpdatePetPort.Data old = port.find(id, changes, caregiverId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
             Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
+
             if (!now.isAfter(old.getUpdatedAt())) {
                 now = old.getUpdatedAt().plusMillis(1);
             }
@@ -55,6 +59,7 @@ public class UpdatePetService implements UpdatePetUseCase {
             PetSpecies species = speciesPort.getPetSpecies(speciesId)
                 .orElseThrow(() -> new BusinessException(changes.containsKey("speciesId")
                     ? ErrorCode.VALIDATION_ERROR : ErrorCode.REFERENCE_DATA_UNAVAILABLE));
+
             String breedId = (String) changes.getOrDefault("breedId", old.getBreedId());
             require(breedId == null || !breedId.isBlank());
 
@@ -66,13 +71,16 @@ public class UpdatePetService implements UpdatePetUseCase {
 
             String sex = (String) changes.getOrDefault("sex", old.getSex());
             require("MALE".equals(sex) || "FEMALE".equals(sex));
+
             LocalDate birth = (LocalDate) changes.getOrDefault("birth", old.getBirth());
             require(birth == null || (birth.getYear() >= 1 && birth.getYear() <= 9999 && !birth.isAfter(today)));
+
             BigDecimal weight = (BigDecimal) changes.getOrDefault("weight", old.getWeight());
             require(weight == null || (weight.signum() > 0 && weight.compareTo(new BigDecimal("200")) <= 0
                 && weight.stripTrailingZeros().scale() <= 3));
 
             String breedName = old.getBreedName();
+
             if (breedId == null) {
                 breedName = null;
             } else if (!Objects.equals(speciesId, old.getSpeciesId()) || !Objects.equals(breedId, old.getBreedId())) {
@@ -95,6 +103,7 @@ public class UpdatePetService implements UpdatePetUseCase {
                     vaccination, old.getCreatedAt(), now);
             }
         }
+
         if (port.find(id, changes, caregiverId).isEmpty()) {
             throw new BusinessException(ErrorCode.NOT_FOUND);
         }

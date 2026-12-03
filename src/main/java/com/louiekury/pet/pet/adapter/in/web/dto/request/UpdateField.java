@@ -4,6 +4,7 @@ import lombok.Getter;
 
 @Getter
 public final class UpdateField<T> {
+
     private final boolean present;
     private final T value;
 

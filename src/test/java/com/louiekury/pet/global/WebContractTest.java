@@ -142,5 +142,18 @@ class WebContractTest {
         @GetMapping("/contract/unexpected")
         void unexpected() { throw new IllegalStateException("jdbc:secret-password internal-host"); }
     }
-    record Name(@NotBlank String name) { }
+    static class Name {
+        @NotBlank
+        private final String name;
+        @com.fasterxml.jackson.annotation.JsonCreator
+        Name(@com.fasterxml.jackson.annotation.JsonProperty("name") String name) {
+            this.name = name;
+        }
+        String name() {
+            return name;
+        }
+        public String getName() {
+            return name;
+        }
+    }
 }

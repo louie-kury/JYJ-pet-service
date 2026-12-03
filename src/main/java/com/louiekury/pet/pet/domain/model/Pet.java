@@ -44,5 +44,4 @@ public class Pet {
     public String getSpeciesId() {
         return species.getSpeciesId();
     }
-
 }

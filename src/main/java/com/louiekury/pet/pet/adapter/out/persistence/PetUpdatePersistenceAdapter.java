@@ -77,6 +77,7 @@ public class PetUpdatePersistenceAdapter implements UpdatePetPort {
     }
 
     private Instant instant(Object value) {
+
         if (value instanceof Date date) {
             return date.toInstant();
         }
@@ -87,17 +88,23 @@ public class PetUpdatePersistenceAdapter implements UpdatePetPort {
     }
 
     private String breedName(Document pet, String species, String breed) {
+
         if (breed == null) {
             return null;
         }
+
         PetSpecies speciesData = speciesPort.getPetSpecies(species).orElse(null);
+
         if (speciesData == null) {
             return null;
         }
+
         String found = breedPort.getPetBreedBySpeciesAndId(speciesData, breed).map(PetBreed::getName).orElse(null);
+
         if (found != null) {
             return found;
         }
+
         if (pet.get("registration") instanceof Map<?, ?> registration
                 && registration.get("responseSnapshot") instanceof Map<?, ?> snapshot
                 && snapshot.get("species") instanceof Map<?, ?> savedSpecies

@@ -21,12 +21,16 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ApiResponse<Void>> handleBusinessException(BusinessException exception) {
+
         ErrorCode code = exception.getErrorCode();
         HttpStatus status = ErrorCodeHttpMapper.toStatus(code);
+
         if (status.is5xxServerError()) {
             log.error("업무 요청 처리 중 서버 오류가 발생했습니다.", exception);
         }
+
         String message = status.is5xxServerError() ? code.getMessage() : exception.getMessage();
+
         return ResponseEntity.status(status)
             .body(ApiResponse.error(code.name(), message));
     }
@@ -41,21 +45,23 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         if (exception instanceof ErrorResponse error && error.getStatusCode().is4xxClientError()) {
             return handleRequestError(error);
         }
+
         log.error("요청 처리 중 예상하지 못한 예외가 발생했습니다.", exception);
         if (exception instanceof ErrorResponse error) {
             return ResponseEntity.status(error.getStatusCode())
                 .headers(error.getHeaders())
                 .body(errorBody(ErrorCode.INTERNAL_SERVER_ERROR));
         }
+
         return build(ErrorCode.INTERNAL_SERVER_ERROR);
     }
 
     @Override
-    protected ResponseEntity<Object> handleExceptionInternal(Exception exception, Object body,
-            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+    protected ResponseEntity<Object> handleExceptionInternal(Exception exception, Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         if (status.is5xxServerError()) {
             log.error("요청 처리 중 서버 오류가 발생했습니다.", exception);
         }
+
         return super.handleExceptionInternal(exception, requestErrorBody(status), headers, status, request);
     }
 
@@ -65,9 +71,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     private ApiResponse<Void> requestErrorBody(HttpStatusCode status) {
+
         if (status.is5xxServerError()) {
             return errorBody(ErrorCode.INTERNAL_SERVER_ERROR);
         }
+
         return switch (status.value()) {
             case 400 -> errorBody(ErrorCode.VALIDATION_ERROR);
             case 404 -> errorBody(ErrorCode.NOT_FOUND);

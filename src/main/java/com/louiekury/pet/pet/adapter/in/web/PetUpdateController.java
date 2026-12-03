@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 @RequestMapping("/api/pets")
 public class PetUpdateController implements PetUpdateControllerDocs {
+
     private final PetWebAdapter petWebAdapter;
 
     @Override

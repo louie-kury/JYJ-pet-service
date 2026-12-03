@@ -13,12 +13,15 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequiredArgsConstructor
 public class ListVaccinationsController {
+
     private final ListVaccinationsWebAdapter adapter;
 
     @GetMapping("/api/pets/{petId}/vaccinations")
-    public ResponseEntity<ApiResponse<VaccinationListResponseDto>> getVaccinations(@PathVariable String petId,
-            @RequestAttribute(PetRegistrationAuthInterceptor.CAREGIVER_ID) String caregiverId,
-            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "4") int size) {
+    public ResponseEntity<ApiResponse<VaccinationListResponseDto>> getVaccinations(
+        @PathVariable String petId,
+        @RequestAttribute(PetRegistrationAuthInterceptor.CAREGIVER_ID) String caregiverId,
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "4") int size) {
         return adapter.getVaccinations(petId, caregiverId, page, size);
     }
 }

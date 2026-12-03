@@ -20,21 +20,25 @@ public interface PetUpdateControllerDocs {
         description = "입력 오류 또는 수정 항목 없음",
         content = @Content(schema = @Schema(implementation = ApiErrorSchema.class))
     )
+
     @ApiResponse(
         responseCode = "401",
         description = "인증 필요",
         content = @Content(schema = @Schema(implementation = ApiErrorSchema.class))
     )
+
     @ApiResponse(
         responseCode = "404",
         description = "반려동물을 찾을 수 없음",
         content = @Content(schema = @Schema(implementation = ApiErrorSchema.class))
     )
+
     @ApiResponse(
         responseCode = "503",
         description = "인증 또는 저장 장애",
         content = @Content(schema = @Schema(implementation = ApiErrorSchema.class))
     )
+
     @ApiResponse(responseCode = "200", description = "성공")
     ResponseEntity<com.louiekury.pet.global.web.response.ApiResponse<PetDetailResponseDto>> updatePet(
             String petId,

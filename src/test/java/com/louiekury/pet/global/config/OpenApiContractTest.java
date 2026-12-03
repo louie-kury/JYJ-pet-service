@@ -57,6 +57,14 @@ class OpenApiContractTest {
     @MockitoBean VaccineWebAdapter vaccines;
 
     @Test
+    void petUpdateSchemaUsesOnlyIsNeuteredProperty() throws Exception {
+        mvc.perform(get("/v3/api-docs"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.components.schemas.PetUpdateSchema.properties.isNeutered").exists())
+            .andExpect(jsonPath("$.components.schemas.PetUpdateSchema.properties.neutered").doesNotExist());
+    }
+
+    @Test
     void exposesDocumentedOperationsAndAuthentication() throws Exception {
         mvc.perform(get("/v3/api-docs"))
             .andExpect(status().isOk())
