@@ -18,7 +18,18 @@ public class Result {
     private final Instant createdAt;
     private final Instant updatedAt;
 
-    public Result(String vaccinationId, String petId, VaccineName vaccineName, LocalDate vaccinatedOn, LocalDate nextVaccinationOn, Integer doseNumber, String hospitalName, String memo, Instant createdAt, Instant updatedAt) {
+    public Result(
+        String vaccinationId,
+        String petId,
+        VaccineName vaccineName,
+        LocalDate vaccinatedOn,
+        LocalDate nextVaccinationOn,
+        Integer doseNumber,
+        String hospitalName,
+        String memo,
+        Instant createdAt,
+        Instant updatedAt
+    ) {
         this.vaccinationId = vaccinationId;
         this.petId = petId;
         this.vaccineName = vaccineName;

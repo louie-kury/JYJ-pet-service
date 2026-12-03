@@ -17,7 +17,17 @@ public class Vaccination {
     private final String hospitalName;
     private final String memo;
 
-    public Vaccination(String vaccinationId, String petId, String vaccineNameId, String vaccineName, LocalDate vaccinatedOn, LocalDate nextVaccinationOn, Integer doseNumber, String hospitalName, String memo) {
+    public Vaccination(
+        String vaccinationId,
+        String petId,
+        String vaccineNameId,
+        String vaccineName,
+        LocalDate vaccinatedOn,
+        LocalDate nextVaccinationOn,
+        Integer doseNumber,
+        String hospitalName,
+        String memo
+    ) {
         this.vaccinationId = vaccinationId;
         this.petId = petId;
         this.vaccineNameId = vaccineNameId;

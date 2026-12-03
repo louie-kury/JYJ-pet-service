@@ -26,7 +26,17 @@ public class PetUpdateSchema {
     @Schema(nullable = true)
     private final Boolean basicVaccinationCompleted;
 
-    public PetUpdateSchema(String name, String speciesId, String breedId, String profileMediaId, LocalDate birth, String sex, Boolean isNeutered, BigDecimal weight, Boolean basicVaccinationCompleted) {
+    public PetUpdateSchema(
+        String name,
+        String speciesId,
+        String breedId,
+        String profileMediaId,
+        LocalDate birth,
+        String sex,
+        Boolean isNeutered,
+        BigDecimal weight,
+        Boolean basicVaccinationCompleted
+    ) {
         this.name = name;
         this.speciesId = speciesId;
         this.breedId = breedId;
@@ -60,10 +70,6 @@ public class PetUpdateSchema {
 
     public String sex() {
         return sex;
-    }
-
-    public Boolean isNeutered() {
-        return isNeutered;
     }
 
     public BigDecimal weight() {

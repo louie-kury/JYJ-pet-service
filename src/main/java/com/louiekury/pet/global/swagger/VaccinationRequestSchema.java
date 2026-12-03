@@ -21,7 +21,14 @@ public class VaccinationRequestSchema {
     @Schema(nullable = true)
     private final String memo;
 
-    public VaccinationRequestSchema(String vaccineNameId, LocalDate vaccinatedOn, LocalDate nextVaccinationOn, Integer doseNumber, String hospitalName, String memo) {
+    public VaccinationRequestSchema(
+        String vaccineNameId,
+        LocalDate vaccinatedOn,
+        LocalDate nextVaccinationOn,
+        Integer doseNumber,
+        String hospitalName,
+        String memo
+    ) {
         this.vaccineNameId = vaccineNameId;
         this.vaccinatedOn = vaccinatedOn;
         this.nextVaccinationOn = nextVaccinationOn;

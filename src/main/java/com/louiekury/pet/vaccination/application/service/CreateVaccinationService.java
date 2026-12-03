@@ -31,7 +31,15 @@ public class CreateVaccinationService {
         private final Integer doseNumber;
         private final String hospitalName;
         private final String memo;
-        public Request(String vaccineNameId, LocalDate vaccinatedOn, LocalDate nextVaccinationOn, Integer doseNumber, String hospitalName, String memo) {
+
+        public Request(
+            String vaccineNameId,
+            LocalDate vaccinatedOn,
+            LocalDate nextVaccinationOn,
+            Integer doseNumber,
+            String hospitalName,
+            String memo
+        ) {
             this.vaccineNameId = vaccineNameId;
             this.vaccinatedOn = vaccinatedOn;
             this.nextVaccinationOn = nextVaccinationOn;

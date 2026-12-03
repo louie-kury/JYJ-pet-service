@@ -38,7 +38,19 @@ public class VaccinationDetailResponseSchema {
         private final String memo;
         private final Instant createdAt;
         private final Instant updatedAt;
-        public Detail(String vaccinationId, String petId, VaccineName vaccineName, LocalDate vaccinatedOn, LocalDate nextVaccinationOn, Integer doseNumber, String hospitalName, String memo, Instant createdAt, Instant updatedAt) {
+
+        public Detail(
+            String vaccinationId,
+            String petId,
+            VaccineName vaccineName,
+            LocalDate vaccinatedOn,
+            LocalDate nextVaccinationOn,
+            Integer doseNumber,
+            String hospitalName,
+            String memo,
+            Instant createdAt,
+            Instant updatedAt
+        ) {
             this.vaccinationId = vaccinationId;
             this.petId = petId;
             this.vaccineName = vaccineName;
