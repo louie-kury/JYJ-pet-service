@@ -1,6 +1,6 @@
 spring:
   application:
-    name: louie-kury-pet-service
+    name: pet-service
   datasource:
     url: ${MYSQL_URL}
     username: ${MYSQL_USERNAME}
@@ -44,6 +44,17 @@ server:
 springdoc:
   api-docs:
     enabled: ${SWAGGER_ENABLED:false}
+    path: ${SWAGGER_API_DOCS_PATH:/v3/api-docs}
   swagger-ui:
     enabled: ${SWAGGER_ENABLED:false}
   override-with-generic-response: false
+
+eureka:
+  client:
+    enabled: ${PET_EUREKA_ENABLED:false}
+    fetch-registry: false
+    service-url:
+      defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: ${EUREKA_PREFER_IP_ADDRESS:false}
+    ip-address: ${EUREKA_INSTANCE_IP_ADDRESS:}
