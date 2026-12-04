@@ -18,7 +18,7 @@
 
 등록·목록·상세 조회·수정·삭제의 인증에는 `pet.auth.jwks-uri`, `pet.auth.issuer`, `pet.auth.audience` 설정이 필요합니다. 요청에는 `Authorization: Bearer <accessToken>`을 전달합니다. 등록은 인증된 회원 ID를 소유자로 저장하고 목록은 본인의 미삭제 동물만 반환합니다. 삭제는 본인 동물에 삭제 시각을 기록하며 성공 시 204를 반환합니다. 기존 소유자 미연결 데이터는 목록에서 제외되고 삭제할 수 없습니다. 상담 상태 확인 및 미디어 접근 연동은 후속 작업입니다.
 
-Eureka 등록은 기본적으로 비활성화되어 있습니다. Gateway 연동 시 `PET_EUREKA_ENABLED=true`, `EUREKA_SERVER_URL=http://<eureka-host>:8761/eureka/`를 지정하면 `pet-service`로 등록합니다. 다른 컴퓨터에서 접근해야 하면 `EUREKA_PREFER_IP_ADDRESS=true`와 `EUREKA_INSTANCE_IP_ADDRESS=<이 서버에 접근 가능한 IP>`를 지정하고 서버 포트도 접근 가능해야 합니다. Gateway의 Swagger 문서 조회에는 `SWAGGER_ENABLED=true`와 `SWAGGER_API_DOCS_PATH=/api/docs`를 함께 지정합니다. 이 설정은 인증 방식을 변경하지 않습니다.
+Eureka 등록은 기본적으로 비활성화되어 있습니다. Gateway 연동 시 `PET_EUREKA_ENABLED=true`, `EUREKA_SERVER_URL=http://<eureka-host>:8761/eureka/`를 지정하면 `pet-service`로 등록합니다. 다른 컴퓨터에서 IP로 접근하려면 `EUREKA_PREFER_IP_ADDRESS=true`를 지정하고 서버 포트도 접근 가능해야 합니다. 자동 감지된 IP가 올바르지 않으면 `EUREKA_INSTANCE_IP_ADDRESS=<이 서버에 접근 가능한 IP>`로 지정할 수 있습니다. Gateway의 Swagger 문서 조회에는 `SWAGGER_ENABLED=true`와 `SWAGGER_API_DOCS_PATH=/api/docs`를 함께 지정합니다. 이 설정은 인증 방식을 변경하지 않습니다.
 
 ## 실행 준비
 
