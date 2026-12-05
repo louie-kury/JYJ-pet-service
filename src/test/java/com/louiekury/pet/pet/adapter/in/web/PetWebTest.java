@@ -44,10 +44,10 @@ class PetWebTest {
         CreatePetService service = new CreatePetService(breeds, CatalogFixtures.species(), insert,
             Clock.fixed(Instant.parse("2026-11-22T15:30:00Z"), ZoneOffset.UTC));
         auth = mock(AuthenticatedMember.class);
-        when(auth.require("Bearer valid")).thenReturn("member-1");
-        when(auth.require(null)).thenThrow(new BusinessException(ErrorCode.UNAUTHORIZED));
-        when(auth.require("Bearer invalid")).thenThrow(new BusinessException(ErrorCode.UNAUTHORIZED));
-        when(auth.require("Bearer unavailable")).thenThrow(new BusinessException(ErrorCode.AUTH_SERVICE_UNAVAILABLE));
+        when(auth.require("test-account", "valid")).thenReturn("member-1");
+        when(auth.require(null, null)).thenThrow(new BusinessException(ErrorCode.UNAUTHORIZED));
+        when(auth.require("test-account", "invalid")).thenThrow(new BusinessException(ErrorCode.UNAUTHORIZED));
+        when(auth.require("test-account", "unavailable")).thenThrow(new BusinessException(ErrorCode.AUTH_SERVICE_UNAVAILABLE));
         mvc = MockMvcBuilders.standaloneSetup(new PetController(new PetWebAdapter(service, mock(GetPetsUseCase.class), mock(UpdatePetUseCase.class), mock(GetPetUseCase.class))))
             .addInterceptors(new PetRegistrationAuthInterceptor(auth))
             .setMessageConverters(RequestTestConverter.create())
@@ -57,7 +57,7 @@ class PetWebTest {
     @Test
     @DisplayName("종 카탈로그의 식별자와 표시 이름을 기존 응답 구조로 반환한다")
     void preservesCatResponseContract() throws Exception {
-        mvc.perform(post("/api/pets").header("Authorization", "Bearer valid").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/pets").header("X-Account-Id", "test-account").header("X-Internal-Token", "valid").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"루이\",\"speciesId\":\"cat\",\"sex\":\"MALE\"}"))
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.data.species.speciesId").value("cat"))
@@ -69,7 +69,7 @@ class PetWebTest {
     @ValueSource(strings = {"DOG", "CAT", "rabbit"})
     @DisplayName("API는 기준 데이터에 없는 종 식별자를 허용하지 않는다")
     void rejectsSpeciesAliases(String speciesId) throws Exception {
-        mvc.perform(post("/api/pets").header("Authorization", "Bearer valid").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/pets").header("X-Account-Id", "test-account").header("X-Internal-Token", "valid").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"루이\",\"speciesId\":\"" + speciesId + "\",\"sex\":\"MALE\"}"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
@@ -79,7 +79,7 @@ class PetWebTest {
     @Test
     @DisplayName("인증된 등록은 201과 상세 및 한국시간 시각을 반환한다")
     void createsWithAuthentication() throws Exception {
-        var response = mvc.perform(post("/api/pets").header("Authorization", "Bearer valid").contentType(MediaType.APPLICATION_JSON)
+        var response = mvc.perform(post("/api/pets").header("X-Account-Id", "test-account").header("X-Internal-Token", "valid").contentType(MediaType.APPLICATION_JSON)
                 .header("X-User-Id", "untrusted-user")
                 .content("{\"name\":\"  루이  \",\"speciesId\":\"dog\",\"sex\":\"MALE\"}"))
             .andExpect(status().isCreated())
@@ -119,7 +119,7 @@ class PetWebTest {
     })
     @DisplayName("잘못된 필수값·주입 필드·타입·날짜는 400이며 저장하지 않는다")
     void rejectsMalformedOrInvalidInput(String json) throws Exception {
-        mvc.perform(post("/api/pets").header("Authorization", "Bearer valid").contentType(MediaType.APPLICATION_JSON).content(json))
+        mvc.perform(post("/api/pets").header("X-Account-Id", "test-account").header("X-Internal-Token", "valid").contentType(MediaType.APPLICATION_JSON).content(json))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
             .andExpect(jsonPath("$.data").doesNotExist());
@@ -130,7 +130,7 @@ class PetWebTest {
     @ValueSource(strings = {"", "has space", "한글", "!invalid"})
     @DisplayName("제공된 재시도 키가 형식에 맞지 않으면 저장하지 않는다")
     void rejectsInvalidKeys(String key) throws Exception {
-        mvc.perform(post("/api/pets").header("Authorization", "Bearer valid").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/pets").header("X-Account-Id", "test-account").header("X-Internal-Token", "valid").contentType(MediaType.APPLICATION_JSON)
                 .header("Idempotency-Key", key).content(minimumJson()))
             .andExpect(status().isBadRequest());
         verifyNoInteractions(insert);
@@ -139,7 +139,7 @@ class PetWebTest {
     @Test
     @DisplayName("미연동 프로필은 503을 반환하고 파일을 무시한 채 동물을 저장하지 않는다")
     void rejectsUnverifiedMedia() throws Exception {
-        mvc.perform(post("/api/pets").header("Authorization", "Bearer valid").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/pets").header("X-Account-Id", "test-account").header("X-Internal-Token", "valid").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"루이\",\"speciesId\":\"dog\",\"sex\":\"MALE\",\"profileMediaId\":\"media\"}"))
             .andExpect(status().isServiceUnavailable())
             .andExpect(jsonPath("$.code").value("MEDIA_SERVICE_UNAVAILABLE"));
@@ -150,7 +150,7 @@ class PetWebTest {
     @DisplayName("중복 키는 기존 상세를 노출하지 않고 409를 반환한다")
     void duplicateKeyDoesNotRevealExistingPet() throws Exception {
         doThrow(new BusinessException(ErrorCode.IDEMPOTENCY_CONFLICT)).when(insert).createPet(any(), eq("same-key"), eq("member-1"));
-        mvc.perform(post("/api/pets").header("Authorization", "Bearer valid").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/pets").header("X-Account-Id", "test-account").header("X-Internal-Token", "valid").contentType(MediaType.APPLICATION_JSON)
                 .header("Idempotency-Key", "same-key").content(minimumJson()))
             .andExpect(status().isConflict())
             .andExpect(jsonPath("$.code").value("IDEMPOTENCY_CONFLICT"))
@@ -180,7 +180,7 @@ class PetWebTest {
     @DisplayName("유효하지 않은 토큰은 등록하지 않는다")
     void rejectsInvalidToken() throws Exception {
         mvc.perform(MockMvcRequestBuilders.post("/api/pets")
-                .header("Authorization", "Bearer invalid").contentType(MediaType.APPLICATION_JSON).content(minimumJson()))
+                .header("X-Account-Id", "test-account").header("X-Internal-Token", "invalid").contentType(MediaType.APPLICATION_JSON).content(minimumJson()))
             .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
         verifyNoInteractions(insert);
     }
@@ -189,7 +189,7 @@ class PetWebTest {
     @DisplayName("인증 서비스 장애는 등록하지 않고 503을 반환한다")
     void rejectsWhenAuthenticationUnavailable() throws Exception {
         mvc.perform(MockMvcRequestBuilders.post("/api/pets")
-                .header("Authorization", "Bearer unavailable").contentType(MediaType.APPLICATION_JSON).content(minimumJson()))
+                .header("X-Account-Id", "test-account").header("X-Internal-Token", "unavailable").contentType(MediaType.APPLICATION_JSON).content(minimumJson()))
             .andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.code").value("AUTH_SERVICE_UNAVAILABLE"));
         verifyNoInteractions(insert);
     }

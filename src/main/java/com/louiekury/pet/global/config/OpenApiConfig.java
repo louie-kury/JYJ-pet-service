@@ -13,6 +13,7 @@ public class OpenApiConfig {
     OpenAPI petOpenApi() {
         return new OpenAPI().info(new Info().title("루이쿠리 반려동물 API").version("1.0"))
             .components(new Components().addSecuritySchemes("bearerAuth",
-                new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT")));
+                new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT")
+                    .description("Gateway로 요청할 때 Auth Access Token을 입력합니다. 내부 인증 헤더는 Gateway가 전달합니다.")));
     }
 }
