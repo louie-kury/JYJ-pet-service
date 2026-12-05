@@ -32,7 +32,7 @@ class PetDetailWebTest {
     @Test void missingTokenIsRejectedBeforeQuery() throws Exception {
         var auth = mock(AuthenticatedMember.class);
         var detail = mock(GetPetUseCase.class);
-        when(auth.require(null)).thenThrow(new BusinessException(ErrorCode.UNAUTHORIZED));
+        when(auth.require(null, null)).thenThrow(new BusinessException(ErrorCode.UNAUTHORIZED));
         MockMvc mvc = MockMvcBuilders.standaloneSetup(new PetController(new PetWebAdapter(
             mock(CreatePetUseCase.class), mock(GetPetsUseCase.class), mock(UpdatePetUseCase.class), detail)))
             .addInterceptors(new PetRegistrationAuthInterceptor(auth))
@@ -44,7 +44,7 @@ class PetDetailWebTest {
     @Test void authenticatedOwnerCanReadDetail() throws Exception {
         var auth = mock(AuthenticatedMember.class);
         var detail = mock(GetPetUseCase.class);
-        when(auth.require("Bearer valid")).thenReturn("member-1");
+        when(auth.require("test-account", "valid")).thenReturn("member-1");
         var now = Instant.parse("2026-11-26T00:00:00Z");
         when(detail.getPet("pet-1", "member-1")).thenReturn(PetResult.updated(
             "pet-1", "루이", new PetSpecies("dog", "강아지"), null, null, null, null,
@@ -53,7 +53,7 @@ class PetDetailWebTest {
             mock(CreatePetUseCase.class), mock(GetPetsUseCase.class), mock(UpdatePetUseCase.class), detail)))
             .addInterceptors(new PetRegistrationAuthInterceptor(auth))
             .setControllerAdvice(new GlobalExceptionHandler()).build();
-        mvc.perform(get("/api/pets/pet-1").header("Authorization", "Bearer valid").header("X-User-Id", "attacker"))
+        mvc.perform(get("/api/pets/pet-1").header("X-Account-Id", "test-account").header("X-Internal-Token", "valid").header("X-User-Id", "attacker"))
             .andExpect(status().isOk()).andExpect(jsonPath("$.data.name").value("루이"))
             .andExpect(jsonPath("$.data.weight").value(5.2)).andExpect(jsonPath("$.data.isNeutered").value(true));
         verify(detail).getPet("pet-1", "member-1");
@@ -64,13 +64,13 @@ class PetDetailWebTest {
         var service = new CreatePetService(
             mock(GetPetBreedPort.class), CatalogFixtures.species(), insert,
             Clock.fixed(Instant.parse("2026-11-26T00:00:00Z"), ZoneOffset.UTC));
-        when(auth.require("Bearer valid")).thenReturn("member-1");
+        when(auth.require("test-account", "valid")).thenReturn("member-1");
         MockMvc mvc = MockMvcBuilders.standaloneSetup(new PetController(new PetWebAdapter(
             service, mock(GetPetsUseCase.class), mock(UpdatePetUseCase.class), mock(GetPetUseCase.class))))
             .addInterceptors(new PetRegistrationAuthInterceptor(auth))
             .setControllerAdvice(new GlobalExceptionHandler()).build();
         mvc.perform(MockMvcRequestBuilders.post("/api/pets")
-                .header("Authorization", "Bearer valid").header("X-User-Id", "attacker")
+                .header("X-Account-Id", "test-account").header("X-Internal-Token", "valid").header("X-User-Id", "attacker")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"루이\",\"speciesId\":\"dog\",\"sex\":\"MALE\"}"))
             .andExpect(status().isCreated());
