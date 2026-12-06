@@ -71,10 +71,16 @@ class AuthenticatedMemberTest {
     @Test void rejectsMissingExpiry() throws Exception { rejects(token(KEY, JWSAlgorithm.HS256, b -> b.expirationTime(null))); }
     @Test void rejectsExpired() throws Exception { rejects(token(KEY, JWSAlgorithm.HS256, b -> b.issueTime(Date.from(Instant.now().minusSeconds(100))).expirationTime(Date.from(Instant.now().minusSeconds(40))))); }
     @Test void rejectsFutureIssuedAt() throws Exception { rejects(token(KEY, JWSAlgorithm.HS256, b -> b.issueTime(Date.from(Instant.now().plusSeconds(60))).expirationTime(Date.from(Instant.now().plusSeconds(120))))); }
-    @Test void rejectsExcessiveLifetime() throws Exception { rejects(token(KEY, JWSAlgorithm.HS256, b -> b.expirationTime(Date.from(Instant.now().plusSeconds(301))))); }
+    @Test void rejectsExcessiveLifetime() throws Exception {
+        Instant issuedAt = Instant.now();
+        rejects(token(KEY, JWSAlgorithm.HS256, b -> b.issueTime(Date.from(issuedAt))
+                .expirationTime(Date.from(issuedAt.plusSeconds(301)))));
+    }
     @Test void acceptsMaximumLifetime() throws Exception {
+        Instant issuedAt = Instant.now();
         assertThat(new AuthenticatedMember(KEY).require(ACCOUNT, token(KEY, JWSAlgorithm.HS256,
-                b -> b.expirationTime(Date.from(Instant.now().plusSeconds(300)))))).isEqualTo(ACCOUNT);
+                b -> b.issueTime(Date.from(issuedAt))
+                        .expirationTime(Date.from(issuedAt.plusSeconds(300)))))).isEqualTo(ACCOUNT);
     }
     @Test void readsDocumentedEnvironmentProperty() throws Exception {
         String signed = token(KEY, JWSAlgorithm.HS256, b -> {});
