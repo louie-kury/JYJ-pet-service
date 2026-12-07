@@ -2,70 +2,79 @@ package com.louiekury.pet.global.security;
 
 import com.louiekury.pet.shared.exception.BusinessException;
 import com.louiekury.pet.shared.exception.ErrorCode;
-import java.util.List;
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.crypto.MACVerifier;
+import com.nimbusds.jwt.SignedJWT;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
-import org.springframework.security.oauth2.core.OAuth2Error;
-import org.springframework.security.oauth2.core.OAuth2TokenValidator;
-import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
-import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.jwt.BadJwtException;
-import org.springframework.security.oauth2.jwt.JwtException;
-import org.springframework.security.oauth2.jwt.JwtValidators;
-import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.StreamReadFeature;
+import tools.jackson.databind.json.JsonMapper;
 
 @Component
 public class AuthenticatedMember {
-    private final String jwksUri;
-    private final String issuer;
-    private final String audience;
-    private volatile NimbusJwtDecoder decoder;
 
-    public AuthenticatedMember(@Value("${pet.auth.jwks-uri:}") String jwksUri,
-            @Value("${pet.auth.issuer:}") String issuer, @Value("${pet.auth.audience:}") String audience) {
-        this.jwksUri = jwksUri;
-        this.issuer = issuer;
-        this.audience = audience;
+    private static final JsonMapper JSON = JsonMapper.builder()
+            .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION).build();
+    private final byte[] key;
+    private final JWSAlgorithm algorithm;
+
+    public AuthenticatedMember(@Value("${PET_AUTH_INTERNAL_TOKEN_SECRET:${pet.auth.internal-token-secret:}}") String secret) {
+        this.key = secret.getBytes(StandardCharsets.UTF_8);
+        this.algorithm = key.length >= 64 ? JWSAlgorithm.HS512
+                : key.length >= 48 ? JWSAlgorithm.HS384 : JWSAlgorithm.HS256;
     }
 
-    public String require(String authorization) {
-        if (authorization == null || !authorization.regionMatches(true, 0, "Bearer ", 0, 7)
-                || authorization.substring(7).isBlank()) throw new BusinessException(ErrorCode.UNAUTHORIZED);
-        if (jwksUri.isBlank() || issuer.isBlank() || audience.isBlank()) {
-            throw new BusinessException(ErrorCode.AUTH_SERVICE_UNAVAILABLE);
-        }
-        try {
-            Jwt jwt = decoder().decode(authorization.substring(7));
-            return jwt.getSubject();
-        } catch (BadJwtException exception) {
+    public String require(String accountId, String token) {
+
+        if (accountId == null || accountId.isBlank() || token == null || token.isBlank()) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED);
-        } catch (JwtException exception) {
-            throw new BusinessException(ErrorCode.AUTH_SERVICE_UNAVAILABLE, exception);
         }
-    }
 
-    private NimbusJwtDecoder decoder() {
-        NimbusJwtDecoder current = decoder;
-        if (current == null) {
-            synchronized (this) {
-                current = decoder;
-                if (current == null) {
-                    current = NimbusJwtDecoder.withJwkSetUri(jwksUri).jwsAlgorithm(SignatureAlgorithm.RS256).build();
-                    OAuth2TokenValidator<Jwt> claims = jwt -> {
-                        List<String> audiences = jwt.getAudience();
-                        if (jwt.getExpiresAt() == null || jwt.getSubject() == null || jwt.getSubject().isBlank()
-                                || audiences == null || !audiences.contains(audience)) {
-                            return OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token"));
-                        }
-                        return OAuth2TokenValidatorResult.success();
-                    };
-                    current.setJwtValidator(new DelegatingOAuth2TokenValidator<>(JwtValidators.createDefaultWithIssuer(issuer), claims));
-                    decoder = current;
-                }
+        if (key.length < 32) throw new BusinessException(ErrorCode.AUTH_SERVICE_UNAVAILABLE);
+        try {
+            SignedJWT jwt = SignedJWT.parse(token);
+            var header = JSON.readTree(jwt.getHeader().getParsedBase64URL().decode());
+
+            if (!header.path("alg").isString() || header.has("zip")
+                    || !algorithm.equals(jwt.getHeader().getAlgorithm()) || !jwt.verify(new MACVerifier(key))) {
+                throw new BusinessException(ErrorCode.UNAUTHORIZED);
             }
+
+            var payload = JSON.readTree(jwt.getPayload().toBytes());
+            var sub = payload.path("sub");
+            var account = payload.path("accountId");
+            var jti = payload.path("jti");
+            var aud = payload.path("aud");
+            var iat = payload.path("iat");
+            var exp = payload.path("exp");
+
+            if (!payload.path("iss").isString() || !"gateway".equals(payload.path("iss").asString())
+                    || !aud.isArray() || aud.size() != 1 || !aud.get(0).isString()
+                    || !"pet-service".equals(aud.get(0).asString())
+                    || !sub.isString() || sub.asString().isBlank() || !account.isString()
+                    || !jti.isString() || jti.asString().isBlank()
+                    || !accountId.equals(sub.asString()) || !accountId.equals(account.asString())
+                    || !iat.isIntegralNumber() || !exp.isIntegralNumber()
+                    || !iat.canConvertToLong() || !exp.canConvertToLong()) {
+                throw new BusinessException(ErrorCode.UNAUTHORIZED);
+            }
+
+            long issued = iat.longValue();
+            long expires = exp.longValue();
+            long now = Instant.now().getEpochSecond();
+
+            if (issued > now + 30 || expires <= now - 30 || issued >= expires
+                    || issued < expires - 300 || expires < 0 || issued < 0) {
+                throw new BusinessException(ErrorCode.UNAUTHORIZED);
+            }
+
+            return accountId;
+        } catch (BusinessException exception) {
+            throw exception;
+        } catch (Exception exception) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED);
         }
-        return current;
     }
 }

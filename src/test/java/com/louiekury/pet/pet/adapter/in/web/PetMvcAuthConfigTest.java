@@ -55,13 +55,13 @@ class PetMvcAuthConfigTest {
         try (var context = context()) {
             var auth = context.getBean(AuthenticatedMember.class);
             var service = context.getBean(DeletePetService.class);
-            when(auth.require(null)).thenThrow(new BusinessException(ErrorCode.UNAUTHORIZED));
-            when(auth.require("Bearer valid")).thenReturn("owner-a");
+            when(auth.require(null, null)).thenThrow(new BusinessException(ErrorCode.UNAUTHORIZED));
+            when(auth.require("test-account", "valid")).thenReturn("owner-a");
             var mvc = MockMvcBuilders.webAppContextSetup(context).build();
             mvc.perform(delete("/api/pets/pet-1").header("X-User-Id", "owner-a"))
                 .andExpect(status().isUnauthorized());
             verifyNoInteractions(service);
-            mvc.perform(delete("/api/pets/pet-1").header("Authorization", "Bearer valid")
+            mvc.perform(delete("/api/pets/pet-1").header("X-Account-Id", "test-account").header("X-Internal-Token", "valid")
                     .header("X-User-Id", "attacker"))
                 .andExpect(status().isNoContent()).andExpect(MockMvcResultMatchers.content().string(""));
             verify(service).delete("pet-1", "owner-a");
@@ -72,18 +72,18 @@ class PetMvcAuthConfigTest {
         try (var context = context()) {
             var auth = context.getBean(AuthenticatedMember.class);
             var adapter = context.getBean(PetWebAdapter.class);
-            when(auth.require(null)).thenThrow(new BusinessException(ErrorCode.UNAUTHORIZED));
-            when(auth.require("Bearer valid")).thenReturn("owner-a");
+            when(auth.require(null, null)).thenThrow(new BusinessException(ErrorCode.UNAUTHORIZED));
+            when(auth.require("test-account", "valid")).thenReturn("owner-a");
             var mvc = MockMvcBuilders.webAppContextSetup(context).build();
             mvc.perform(patch("/api/pets/pet-1").contentType(MediaType.APPLICATION_JSON).content("{"))
                 .andExpect(status().isUnauthorized());
             verifyNoInteractions(adapter);
-            mvc.perform(patch("/api/pets/pet-1").header("Authorization", "Bearer valid")
+            mvc.perform(patch("/api/pets/pet-1").header("X-Account-Id", "test-account").header("X-Internal-Token", "valid")
                     .header("X-User-Id", "attacker").contentType(MediaType.APPLICATION_JSON)
                     .content("{\"name\":\"루이\"}"))
                 .andExpect(status().isOk());
             verify(adapter).updatePet(eq("pet-1"), any(), eq("owner-a"));
-            verify(auth).require("Bearer valid");
+            verify(auth).require("test-account", "valid");
         }
     }
 
@@ -91,15 +91,15 @@ class PetMvcAuthConfigTest {
         try (var context = context()) {
             var auth = context.getBean(AuthenticatedMember.class);
             var adapter = context.getBean(PetWebAdapter.class);
-            when(auth.require("Bearer valid")).thenReturn("owner-a");
+            when(auth.require("test-account", "valid")).thenReturn("owner-a");
             var mvc = MockMvcBuilders.webAppContextSetup(context).build();
-            mvc.perform(get("/api/pets/pet-1").header("Authorization", "Bearer valid"))
+            mvc.perform(get("/api/pets/pet-1").header("X-Account-Id", "test-account").header("X-Internal-Token", "valid"))
                 .andExpect(status().isOk());
-            verify(auth, times(1)).require("Bearer valid");
+            verify(auth, times(1)).require("test-account", "valid");
             verify(adapter, times(1)).getPet("pet-1", "owner-a");
-            mvc.perform(head("/api/pets/pet-1").header("Authorization", "Bearer valid"))
+            mvc.perform(head("/api/pets/pet-1").header("X-Account-Id", "test-account").header("X-Internal-Token", "valid"))
                 .andExpect(status().isOk());
-            verify(auth, times(2)).require("Bearer valid");
+            verify(auth, times(2)).require("test-account", "valid");
             verify(adapter, times(2)).getPet("pet-1", "owner-a");
         }
     }
@@ -108,13 +108,13 @@ class PetMvcAuthConfigTest {
         try (var context = context()) {
             var auth = context.getBean(AuthenticatedMember.class);
             var adapter = context.getBean(GetVaccinationWebAdapter.class);
-            when(auth.require(null)).thenThrow(new BusinessException(ErrorCode.UNAUTHORIZED));
-            when(auth.require("Bearer valid")).thenReturn("owner-a");
+            when(auth.require(null, null)).thenThrow(new BusinessException(ErrorCode.UNAUTHORIZED));
+            when(auth.require("test-account", "valid")).thenReturn("owner-a");
             var mvc = MockMvcBuilders.webAppContextSetup(context).build();
             mvc.perform(get("/api/pets/pet-1/vaccinations/v1"))
                 .andExpect(status().isUnauthorized());
             verifyNoInteractions(adapter);
-            mvc.perform(get("/api/pets/pet-1/vaccinations/v1").header("Authorization", "Bearer valid")
+            mvc.perform(get("/api/pets/pet-1/vaccinations/v1").header("X-Account-Id", "test-account").header("X-Internal-Token", "valid")
                     .header("X-User-Id", "attacker"))
                 .andExpect(status().isOk());
             verify(adapter).getVaccination("pet-1", "v1", "owner-a");
@@ -125,14 +125,14 @@ class PetMvcAuthConfigTest {
         try (var context = context()) {
             var auth = context.getBean(AuthenticatedMember.class);
             var adapter = context.getBean(UpdateVaccinationWebAdapter.class);
-            when(auth.require(null)).thenThrow(new BusinessException(ErrorCode.UNAUTHORIZED));
-            when(auth.require("Bearer valid")).thenReturn("owner-a");
+            when(auth.require(null, null)).thenThrow(new BusinessException(ErrorCode.UNAUTHORIZED));
+            when(auth.require("test-account", "valid")).thenReturn("owner-a");
             when(adapter.update(any(), any(), any(), any())).thenReturn(mock(com.louiekury.pet.vaccination.application.port.out.dto.Result.class));
             var mvc = MockMvcBuilders.webAppContextSetup(context).build();
             mvc.perform(patch("/api/pets/pet-1/vaccinations/v1").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isUnauthorized());
             verifyNoInteractions(adapter);
-            mvc.perform(patch("/api/pets/pet-1/vaccinations/v1").header("Authorization", "Bearer valid")
+            mvc.perform(patch("/api/pets/pet-1/vaccinations/v1").header("X-Account-Id", "test-account").header("X-Internal-Token", "valid")
                 .header("X-User-Id", "attacker").contentType(MediaType.APPLICATION_JSON).content("{\"memo\":null}"))
                 .andExpect(status().isOk());
             verify(adapter).update(eq("pet-1"), eq("v1"), eq("owner-a"), any());

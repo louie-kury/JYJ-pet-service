@@ -73,17 +73,17 @@ class VaccinationTest {
     }
     @Test void webChecksIdentityAndRejectsMalformedFields() throws Exception {
         var auth = mock(AuthenticatedMember.class);
-        when(auth.require(null)).thenThrow(new BusinessException(ErrorCode.UNAUTHORIZED));
-        when(auth.require("Bearer valid")).thenReturn("member-1");
+        when(auth.require(null, null)).thenThrow(new BusinessException(ErrorCode.UNAUTHORIZED));
+        when(auth.require("test-account", "valid")).thenReturn("member-1");
         MockMvc mvc = MockMvcBuilders.standaloneSetup(new VaccinationController(service))
             .addInterceptors(new PetRegistrationAuthInterceptor(auth)).setControllerAdvice(new GlobalExceptionHandler()).build();
         String url = "/api/pets/pet-1/vaccinations";
         mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content("{}"))
             .andExpect(status().isUnauthorized());
-        mvc.perform(post(url).header("Authorization", "Bearer valid").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post(url).header("X-Account-Id", "test-account").header("X-Internal-Token", "valid").contentType(MediaType.APPLICATION_JSON)
             .content("{\"vaccineNameId\":\"vaccine-1\",\"vaccinatedOn\":\"bad\"}"))
             .andExpect(status().isBadRequest());
-        mvc.perform(post(url).header("Authorization", "Bearer valid").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post(url).header("X-Account-Id", "test-account").header("X-Internal-Token", "valid").contentType(MediaType.APPLICATION_JSON)
             .content("{\"vaccineNameId\":\"vaccine-1\",\"vaccinatedOn\":\"2026-11-01\",\"doseNumber\":1.5}"))
             .andExpect(status().isBadRequest());
         verifyNoInteractions(port);

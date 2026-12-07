@@ -89,8 +89,8 @@ class ListVaccinationsServiceTest {
     @Test
     void webAuthenticatesAndReturnsScrollMetadata() throws Exception {
         var auth = mock(AuthenticatedMember.class);
-        when(auth.require(null)).thenThrow(new BusinessException(ErrorCode.UNAUTHORIZED));
-        when(auth.require("Bearer valid")).thenReturn("owner");
+        when(auth.require(null, null)).thenThrow(new BusinessException(ErrorCode.UNAUTHORIZED));
+        when(auth.require("test-account", "valid")).thenReturn("owner");
         when(port.findOwned("pet", "owner", 0, 1)).thenReturn(Optional.of(VaccinationPage.of(
             List.of(item("a", "2024-01-01")), 0, 1, 2, 2, true
         )));
@@ -102,7 +102,7 @@ class ListVaccinationsServiceTest {
         mvc.perform(get("/api/pets/pet/vaccinations"))
             .andExpect(status().isUnauthorized());
         mvc.perform(get("/api/pets/pet/vaccinations")
-                .header("Authorization", "Bearer valid")
+                .header("X-Account-Id", "test-account").header("X-Internal-Token", "valid")
                 .param("size", "1"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.data.content[0].vaccinationId").value("a"))
@@ -111,7 +111,7 @@ class ListVaccinationsServiceTest {
             .andExpect(jsonPath("$.data.content[0].vaccinatedOn").value("2024-01-01"))
             .andExpect(jsonPath("$.data.hasNext").value(true));
         mvc.perform(get("/api/pets/pet/vaccinations")
-                .header("Authorization", "Bearer valid")
+                .header("X-Account-Id", "test-account").header("X-Internal-Token", "valid")
                 .param("size", "0"))
             .andExpect(status().isBadRequest());
     }
