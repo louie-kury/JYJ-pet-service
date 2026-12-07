@@ -20,7 +20,7 @@
 
 `PET_AUTH_INTERNAL_TOKEN_SECRET`에 Gateway의 `GATEWAY_INTERNAL_TOKEN_SECRET`과 같은 전용 비밀값을 안전하게 주입합니다. 값은 최소 32 UTF-8 바이트이며 Base64 디코딩이나 공백 제거 없이 그대로 사용합니다. 설정이 없거나 짧으면 보호 요청은 503으로 차단됩니다. 저장소·로그에 비밀값을 남기지 마세요. 테스트 및 로컬 개발도 Gateway를 통해 호출하고, 별도로 안전한 테스트 키와 테스트용 Gateway를 사용합니다. Pet 포트는 Gateway 등 허용된 서비스만 접근하도록 네트워크에서 제한해야 하며 실제 제한 여부를 배포 환경에서 확인해야 합니다. 키 변경 시 Gateway와 Pet이 같은 키를 사용하도록 배포 순서와 중단 시간을 조율합니다. 서비스 간 연결 및 직접 접근 제한은 실제 환경에서 별도로 검증해야 합니다.
 
-개발 서버 배포 워크플로는 GitHub Actions 저장소 변수 `PET_DEV_DEPLOY_APPROVED`가 `true`일 때만 실행됩니다(GitHub 조건 비교는 대소문자를 구분하지 않습니다). 변수가 없으면 자동 배포와 수동 배포 모두 건너뜁니다. 배포 담당자는 실제 서버의 Pet 키 주입, Gateway 키와의 일치 및 접근 제한을 확인한 뒤 변수를 설정하고, 배포 후에는 변수를 제거하거나 `false`로 변경합니다. 이 변수는 서버 설정 검증을 대신하지 않으며 `true`로 유지하면 이후 배포도 허용됩니다.
+개발 서버 배포는 `dev`에 푸시한 빌드·테스트와 이미지 게시가 성공하면 자동으로 실행됩니다. 수동 실행은 `dev` 또는 `develop`에서 가능합니다. Windows 실행기의 `DEV_COMPOSE_DIR`에 있는 `docker-compose.yml`의 `pet-service` 이미지를 받아 갱신하므로, 해당 이미지가 CI에서 게시하는 `IMAGE_REPOSITORY`의 `latest`와 일치해야 합니다. 배포 담당자는 서버의 Pet 키 주입, Gateway 키와의 일치 및 접근 제한을 확인합니다.
 
 Eureka 클라이언트는 기본적으로 활성화되며 `pet-service`로 등록합니다. 기본 Eureka 주소는 `http://localhost:8761/eureka/`이고, 다른 서버나 Docker Compose에서는 `EUREKA_SERVER_URL`을 접근 가능한 주소로 지정합니다. 인스턴스 주소는 기본적으로 IP를 우선하며, 자동 감지된 IP가 올바르지 않으면 `EUREKA_INSTANCE_IP_ADDRESS=<이 서버에 접근 가능한 IP>`로 지정할 수 있습니다. 호스트 이름을 우선하려면 `EUREKA_PREFER_IP_ADDRESS=false`를 설정합니다. 로컬에서 Eureka 없이 실행할 때는 `EUREKA_CLIENT_ENABLED=false`로 비활성화할 수 있습니다. Gateway의 Swagger 문서 조회에는 `SWAGGER_ENABLED=true`와 `SWAGGER_API_DOCS_PATH=/api/docs`를 함께 지정합니다. 이 설정은 인증 방식을 변경하지 않습니다.
 
