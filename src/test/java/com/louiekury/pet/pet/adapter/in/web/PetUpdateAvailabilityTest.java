@@ -26,7 +26,7 @@ class PetUpdateAvailabilityTest {
     @Test void authenticationPrecedesBodyParsing() throws Exception {
         var auth = mock(AuthenticatedMember.class);
         var adapter = mock(PetWebAdapter.class);
-        when(auth.require(null)).thenThrow(new BusinessException(ErrorCode.UNAUTHORIZED));
+        when(auth.require(null, null)).thenThrow(new BusinessException(ErrorCode.UNAUTHORIZED));
         var mvc = MockMvcBuilders.standaloneSetup(new PetUpdateController(adapter))
             .addInterceptors(new PetRegistrationAuthInterceptor(auth))
             .setControllerAdvice(new GlobalExceptionHandler()).build();
@@ -37,12 +37,12 @@ class PetUpdateAvailabilityTest {
     @Test void verifiedIdentityIsPassedToUpdate() throws Exception {
         var auth = mock(AuthenticatedMember.class);
         var adapter = mock(PetWebAdapter.class);
-        when(auth.require("Bearer valid")).thenReturn("owner-a");
+        when(auth.require("test-account", "valid")).thenReturn("owner-a");
         var mvc = MockMvcBuilders.standaloneSetup(new PetUpdateController(adapter))
             .addInterceptors(new PetRegistrationAuthInterceptor(auth))
             .setMessageConverters(RequestTestConverter.create())
             .setControllerAdvice(new GlobalExceptionHandler()).build();
-        mvc.perform(patch("/api/pets/pet-1").header("Authorization", "Bearer valid")
+        mvc.perform(patch("/api/pets/pet-1").header("X-Account-Id", "test-account").header("X-Internal-Token", "valid")
                 .header("X-User-Id", "attacker").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"루이\"}"))
             .andExpect(status().isOk());

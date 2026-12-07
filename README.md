@@ -16,7 +16,11 @@
 
 종·품종·접종명 기준 데이터는 MySQL, 반려동물 본체와 나머지 이 서비스의 데이터는 MongoDB에 저장합니다. MongoDB 개발 DB 이름은 `louie_kury_pet_dev`이며 등록 기본정보는 `pets` 컬렉션에 저장합니다. 종·품종은 MySQL UUID로 참조합니다. 과거 `dog`·`cat` 및 품종 ID의 이관은 [이관 결정 문서](docs/adr/0004-species-breed-mysql.md)를 참고합니다. DB 이름 설정만으로 마이그레이션 이력·필수 인덱스가 준비되지는 않습니다.
 
-등록·목록·상세 조회·수정·삭제의 인증에는 `pet.auth.jwks-uri`, `pet.auth.issuer`, `pet.auth.audience` 설정이 필요합니다. 요청에는 `Authorization: Bearer <accessToken>`을 전달합니다. 등록은 인증된 회원 ID를 소유자로 저장하고 목록은 본인의 미삭제 동물만 반환합니다. 삭제는 본인 동물에 삭제 시각을 기록하며 성공 시 204를 반환합니다. 기존 소유자 미연결 데이터는 목록에서 제외되고 삭제할 수 없습니다. 상담 상태 확인 및 미디어 접근 연동은 후속 작업입니다.
+등록·목록·상세·수정·삭제 및 예방접종 API는 Gateway의 내부 인증을 사용합니다. 외부 클라이언트는 Gateway에 `Authorization: Bearer <accessToken>`을 전달합니다. Gateway가 검증 후 전달하는 `X-Account-Id`와 `X-Internal-Token`을 Pet이 검증하며, 내부 헤더는 외부 클라이언트가 직접 지정하지 않습니다. Gateway를 거치지 않는 기존 Bearer 직접 호출은 사용할 수 없습니다. 등록은 인증된 회원 ID를 소유자로 저장하고 본인의 미삭제 동물만 반환합니다.
+
+`PET_AUTH_INTERNAL_TOKEN_SECRET`에 Gateway의 `GATEWAY_INTERNAL_TOKEN_SECRET`과 같은 전용 비밀값을 안전하게 주입합니다. 값은 최소 32 UTF-8 바이트이며 Base64 디코딩이나 공백 제거 없이 그대로 사용합니다. 설정이 없거나 짧으면 보호 요청은 503으로 차단됩니다. 저장소·로그에 비밀값을 남기지 마세요. 테스트 및 로컬 개발도 Gateway를 통해 호출하고, 별도로 안전한 테스트 키와 테스트용 Gateway를 사용합니다. Pet 포트는 Gateway 등 허용된 서비스만 접근하도록 네트워크에서 제한해야 하며 실제 제한 여부를 배포 환경에서 확인해야 합니다. 키 변경 시 Gateway와 Pet이 같은 키를 사용하도록 배포 순서와 중단 시간을 조율합니다. 서비스 간 연결 및 직접 접근 제한은 실제 환경에서 별도로 검증해야 합니다.
+
+개발 서버 배포 워크플로는 GitHub Actions 저장소 변수 `PET_DEV_DEPLOY_APPROVED`가 `true`일 때만 실행됩니다(GitHub 조건 비교는 대소문자를 구분하지 않습니다). 변수가 없으면 자동 배포와 수동 배포 모두 건너뜁니다. 배포 담당자는 실제 서버의 Pet 키 주입, Gateway 키와의 일치 및 접근 제한을 확인한 뒤 변수를 설정하고, 배포 후에는 변수를 제거하거나 `false`로 변경합니다. 이 변수는 서버 설정 검증을 대신하지 않으며 `true`로 유지하면 이후 배포도 허용됩니다.
 
 Eureka 등록은 기본적으로 비활성화되어 있습니다. Gateway 연동 시 `PET_EUREKA_ENABLED=true`, `EUREKA_SERVER_URL=http://<eureka-host>:8761/eureka/`를 지정하면 `pet-service`로 등록합니다. 다른 컴퓨터에서 IP로 접근하려면 `EUREKA_PREFER_IP_ADDRESS=true`를 지정하고 서버 포트도 접근 가능해야 합니다. 자동 감지된 IP가 올바르지 않으면 `EUREKA_INSTANCE_IP_ADDRESS=<이 서버에 접근 가능한 IP>`로 지정할 수 있습니다. Gateway의 Swagger 문서 조회에는 `SWAGGER_ENABLED=true`와 `SWAGGER_API_DOCS_PATH=/api/docs`를 함께 지정합니다. 이 설정은 인증 방식을 변경하지 않습니다.
 
@@ -53,6 +57,7 @@ DB를 준비한 뒤 아래 환경변수를 현재 셸이나 IDE 실행 설정에
 | `MYSQL_PASSWORD` | 예 | MySQL 비밀번호 |
 | `MONGODB_URI` | 예 | Atlas에서 발급한 `mongodb+srv://<user>:<password>@<host>/?retryWrites=true&w=majority` 형식의 연결 URI |
 | `MONGODB_DATABASE` | 아니요 | 기본값 `louie_kury_pet_dev` |
+| `PET_AUTH_INTERNAL_TOKEN_SECRET` | 예 | Gateway와 동일한 내부 토큰 서명 키; 최소 32 UTF-8 바이트 |
 
 Atlas DB 사용자의 접근 권한과 네트워크 접근 설정을 준비해야 합니다. URI의 사용자명·비밀번호에 예약 문자가 있으면 URI 규칙에 맞게 인코딩합니다. Docker Compose는 `.env`를 자동으로 읽지만 호스트에서 실행하는 Spring Boot·IDE에는 전달하지 않습니다. `.env.example`의 MySQL 연결값과 `.env`에 설정한 서비스 비밀번호, 별도로 준비한 MongoDB URI를 애플리케이션 실행 환경변수에 지정합니다.
 

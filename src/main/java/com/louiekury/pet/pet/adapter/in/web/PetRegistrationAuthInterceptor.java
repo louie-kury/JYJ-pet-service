@@ -14,6 +14,13 @@ public class PetRegistrationAuthInterceptor implements HandlerInterceptor {
     public static final String CAREGIVER_ID = "pet.registration.caregiverId";
     private final AuthenticatedMember authenticatedMember;
 
+    private static String singleHeader(HttpServletRequest request, String name) {
+        var values = request.getHeaders(name);
+        if (values == null || !values.hasMoreElements()) return null;
+        String value = values.nextElement();
+        return values.hasMoreElements() || value.indexOf(',') >= 0 ? null : value;
+    }
+
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
 
@@ -23,7 +30,7 @@ public class PetRegistrationAuthInterceptor implements HandlerInterceptor {
 
             request.setAttribute(
                 CAREGIVER_ID,
-                authenticatedMember.require(request.getHeader("Authorization"))
+                authenticatedMember.require(singleHeader(request, "X-Account-Id"), singleHeader(request, "X-Internal-Token"))
             );
         }
 

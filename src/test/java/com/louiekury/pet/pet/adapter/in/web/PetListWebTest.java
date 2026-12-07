@@ -48,8 +48,8 @@ class PetListWebTest {
     void setUp() {
         pets = mock(GetPetsPort.class);
         auth = mock(AuthenticatedMember.class);
-        when(auth.require("Bearer valid")).thenReturn("owner-a");
-        when(auth.require(null)).thenThrow(new BusinessException(ErrorCode.UNAUTHORIZED));
+        when(auth.require("test-account", "valid")).thenReturn("owner-a");
+        when(auth.require(null, null)).thenThrow(new BusinessException(ErrorCode.UNAUTHORIZED));
         when(pets.getPets(any())).thenReturn(PetListPage.of(List.of(), 0));
         GetPetsService service = new GetPetsService(pets,
             Clock.fixed(Instant.parse("2026-11-22T15:00:00Z"), ZoneOffset.UTC));
@@ -62,7 +62,7 @@ class PetListWebTest {
     @Test
     @DisplayName("기본 요청은 0페이지 4개와 공통 페이지 응답을 반환한다")
     void usesDefaultPageSizeOfFour() throws Exception {
-        mvc.perform(get("/api/pets").header("Authorization", "Bearer valid"))
+        mvc.perform(get("/api/pets").header("X-Account-Id", "test-account").header("X-Internal-Token", "valid"))
             .andExpect(status().isOk())
             .andExpect(content().json("{\"data\":{\"content\":[],\"page\":0,\"size\":4,\"totalElements\":0,\"totalPages\":0,\"hasNext\":false}}"));
         ArgumentCaptor<GetPetsQuery> query = ArgumentCaptor.forClass(GetPetsQuery.class);
@@ -75,14 +75,14 @@ class PetListWebTest {
     @Test
     @DisplayName("API는 화면 기본값과 별개로 최대 100개 요청을 허용한다")
     void acceptsMaximumSize() throws Exception {
-        mvc.perform(get("/api/pets").header("Authorization", "Bearer valid").param("size", "100"))
+        mvc.perform(get("/api/pets").header("X-Account-Id", "test-account").header("X-Internal-Token", "valid").param("size", "100"))
             .andExpect(status().isOk()).andExpect(jsonPath("$.data.size").value(100));
     }
 
     @Test
     @DisplayName("임의 사용자 ID 쿼리·헤더 대신 검증된 회원 ID를 전달한다")
     void ignoresSpoofedOwnerIdentifiers() throws Exception {
-        mvc.perform(get("/api/pets").header("Authorization", "Bearer valid")
+        mvc.perform(get("/api/pets").header("X-Account-Id", "test-account").header("X-Internal-Token", "valid")
                 .param("caregiverId", "victim").header("X-User-Id", "victim"))
             .andExpect(status().isOk());
         ArgumentCaptor<GetPetsQuery> query = ArgumentCaptor.forClass(GetPetsQuery.class);
@@ -100,7 +100,7 @@ class PetListWebTest {
 
     @Test
     void headWithValidTokenSucceeds() throws Exception {
-        mvc.perform(head("/api/pets").header("Authorization", "Bearer valid"))
+        mvc.perform(head("/api/pets").header("X-Account-Id", "test-account").header("X-Internal-Token", "valid"))
             .andExpect(status().isOk());
         ArgumentCaptor<GetPetsQuery> query = ArgumentCaptor.forClass(GetPetsQuery.class);
         verify(pets).getPets(query.capture());
@@ -127,7 +127,7 @@ class PetListWebTest {
     @CsvSource({"page,-1", "page,abc", "page,2147483648", "size,0", "size,-1", "size,101", "size,abc"})
     @DisplayName("페이지 조건의 범위·타입 오류는 400이며 DB를 조회하지 않는다")
     void rejectsInvalidPagination(String field, String value) throws Exception {
-        mvc.perform(get("/api/pets").header("Authorization", "Bearer valid").param(field, value))
+        mvc.perform(get("/api/pets").header("X-Account-Id", "test-account").header("X-Internal-Token", "valid").param(field, value))
             .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
         verifyNoInteractions(pets);
     }
@@ -137,7 +137,7 @@ class PetListWebTest {
     void returnsSummaryWithExplicitNulls() throws Exception {
         when(pets.getPets(any())).thenReturn(PetListPage.of(List.of(
             PetListData.of("pet-1", "루이", new PetSpecies("dog", "강아지"), null, null, null, null, "MALE")), 1));
-        String body = mvc.perform(get("/api/pets").header("Authorization", "Bearer valid"))
+        String body = mvc.perform(get("/api/pets").header("X-Account-Id", "test-account").header("X-Internal-Token", "valid"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.data.content[0].petId").value("pet-1"))
             .andExpect(jsonPath("$.data.content[0].name").value("루이"))
@@ -155,7 +155,7 @@ class PetListWebTest {
     void hidesPersistenceErrorDetails() throws Exception {
         when(pets.getPets(any())).thenThrow(new BusinessException(ErrorCode.PET_QUERY_UNAVAILABLE,
             new IllegalStateException("secret-uri-and-host")));
-        String body = mvc.perform(get("/api/pets").header("Authorization", "Bearer valid"))
+        String body = mvc.perform(get("/api/pets").header("X-Account-Id", "test-account").header("X-Internal-Token", "valid"))
             .andExpect(status().isServiceUnavailable())
             .andExpect(jsonPath("$.code").value("PET_QUERY_UNAVAILABLE"))
             .andExpect(jsonPath("$.data").doesNotExist())
