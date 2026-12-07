@@ -9,7 +9,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deploy:
-    if: (github.ref_name == 'dev' || github.ref_name == 'develop')
+    if: (github.ref_name == 'dev' || github.ref_name == 'develop') && vars.PET_DEV_DEPLOY_APPROVED == 'true'
     runs-on: [self-hosted, Windows]
     steps:
       - uses: docker/login-action@v3
