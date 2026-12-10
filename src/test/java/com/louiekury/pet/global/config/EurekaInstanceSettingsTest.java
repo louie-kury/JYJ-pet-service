@@ -17,13 +17,13 @@ import static org.mockito.Mockito.when;
 
 class EurekaInstanceSettingsTest {
     @Test
-    void defaultsToDetectedIp() throws Exception {
-        assertThat(hostName(Map.of())).isEqualTo("192.0.2.10");
+    void defaultsToServiceHostname() throws Exception {
+        assertThat(hostName(Map.of())).isEqualTo("pet-service");
     }
 
     @Test
     void canPreferHostname() throws Exception {
-        assertThat(hostName(Map.of("EUREKA_PREFER_IP_ADDRESS", "false"))).isEqualTo("detected-host");
+        assertThat(hostName(Map.of("EUREKA_PREFER_IP_ADDRESS", "false"))).isEqualTo("pet-service");
     }
 
     @Test

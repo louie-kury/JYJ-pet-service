@@ -1,12 +1,16 @@
 name: 개발 PC 배포
+
 on:
   workflow_call:
   workflow_dispatch:
+
 permissions:
   contents: read
+
 concurrency:
   group: deploy-dev-pet-service
   cancel-in-progress: false
+
 jobs:
   deploy:
     if: github.ref_name == 'dev' || github.ref_name == 'develop'
