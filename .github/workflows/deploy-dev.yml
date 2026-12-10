@@ -37,6 +37,7 @@ jobs:
           SPRING_PROFILES_ACTIVE: ${{ vars.SPRING_PROFILES_ACTIVE }}
           EUREKA_SERVER_URL: ${{ vars.EUREKA_SERVER_URL }}
           EUREKA_PREFER_IP_ADDRESS: ${{ vars.EUREKA_PREFER_IP_ADDRESS }}
+          EUREKA_INSTANCE_HOSTNAME: ${{ vars.EUREKA_INSTANCE_HOSTNAME || 'pet-service' }}
           SWAGGER_ENABLED: ${{ vars.SWAGGER_ENABLED }}
           SWAGGER_API_DOCS_PATH: ${{ vars.SWAGGER_API_DOCS_PATH }}
         run: |
@@ -58,7 +59,8 @@ jobs:
                 MONGODB_DATABASE: "${MONGODB_DATABASE:-louie_kury_pet_dev}"
                 SPRING_PROFILES_ACTIVE: "${SPRING_PROFILES_ACTIVE:-dev}"
                 EUREKA_SERVER_URL: "${EUREKA_SERVER_URL:-http://eureka:8761/eureka/}"
-                EUREKA_PREFER_IP_ADDRESS: "${EUREKA_PREFER_IP_ADDRESS:-true}"
+                EUREKA_PREFER_IP_ADDRESS: "${EUREKA_PREFER_IP_ADDRESS:-false}"
+                EUREKA_INSTANCE_HOSTNAME: "${EUREKA_INSTANCE_HOSTNAME:-pet-service}"
                 SWAGGER_ENABLED: "${SWAGGER_ENABLED:-false}"
                 SWAGGER_API_DOCS_PATH: "${SWAGGER_API_DOCS_PATH:-/v3/api-docs}"
           '@
