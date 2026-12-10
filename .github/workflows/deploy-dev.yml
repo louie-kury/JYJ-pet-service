@@ -40,6 +40,10 @@ jobs:
           SWAGGER_ENABLED: ${{ vars.SWAGGER_ENABLED }}
           SWAGGER_API_DOCS_PATH: ${{ vars.SWAGGER_API_DOCS_PATH }}
         run: |
+          if ([Text.Encoding]::UTF8.GetByteCount([string]$env:PET_AUTH_INTERNAL_TOKEN_SECRET) -lt 32) {
+            throw "PET_AUTH_INTERNAL_TOKEN_SECRET must be at least 32 UTF-8 bytes."
+          }
+
           Set-Location -LiteralPath $env:COMPOSE_DIR -ErrorAction Stop
 
           $override = @'
