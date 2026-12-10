@@ -1,26 +1,67 @@
 name: 개발 PC 배포
+
 on:
   workflow_call:
   workflow_dispatch:
+
 permissions:
   contents: read
+
 concurrency:
   group: compose-deploy-dev
   cancel-in-progress: false
+
 jobs:
   deploy:
-    if: (github.ref_name == 'dev' || github.ref_name == 'develop')
+    if: github.ref_name == 'dev' || github.ref_name == 'develop'
     runs-on: [self-hosted, Windows]
+    environment: dev
+
     steps:
-      - uses: docker/login-action@v3
+      - name: Docker Hub 로그인
+        uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
+
       - name: Compose 서비스 갱신
         shell: powershell
         env:
           COMPOSE_DIR: ${{ vars.DEV_COMPOSE_DIR }}
+          MYSQL_URL: ${{ vars.MYSQL_URL }}
+          MYSQL_USERNAME: ${{ vars.MYSQL_USERNAME }}
+          MYSQL_PASSWORD: ${{ secrets.MYSQL_PASSWORD }}
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          PET_AUTH_INTERNAL_TOKEN_SECRET: ${{ secrets.PET_AUTH_INTERNAL_TOKEN_SECRET }}
+          MONGODB_DATABASE: ${{ vars.MONGODB_DATABASE }}
+          SPRING_PROFILES_ACTIVE: ${{ vars.SPRING_PROFILES_ACTIVE }}
+          EUREKA_SERVER_URL: ${{ vars.EUREKA_SERVER_URL }}
+          EUREKA_PREFER_IP_ADDRESS: ${{ vars.EUREKA_PREFER_IP_ADDRESS }}
+          SWAGGER_ENABLED: ${{ vars.SWAGGER_ENABLED }}
+          SWAGGER_API_DOCS_PATH: ${{ vars.SWAGGER_API_DOCS_PATH }}
         run: |
+          if ([Text.Encoding]::UTF8.GetByteCount([string]$env:PET_AUTH_INTERNAL_TOKEN_SECRET) -lt 32) {
+            throw "PET_AUTH_INTERNAL_TOKEN_SECRET must be at least 32 UTF-8 bytes."
+          }
+
           Set-Location -LiteralPath $env:COMPOSE_DIR -ErrorAction Stop
-          docker compose -f docker-compose.yml up -d --no-deps --pull always --wait pet-service
+
+          $override = @'
+          services:
+            pet-service:
+              environment:
+                MYSQL_URL: "${MYSQL_URL:?Set MYSQL_URL}"
+                MYSQL_USERNAME: "${MYSQL_USERNAME:?Set MYSQL_USERNAME}"
+                MYSQL_PASSWORD: "${MYSQL_PASSWORD:?Set MYSQL_PASSWORD}"
+                MONGODB_URI: "${MONGODB_URI:?Set MONGODB_URI}"
+                PET_AUTH_INTERNAL_TOKEN_SECRET: "${PET_AUTH_INTERNAL_TOKEN_SECRET:?Set PET_AUTH_INTERNAL_TOKEN_SECRET}"
+                MONGODB_DATABASE: "${MONGODB_DATABASE:-louie_kury_pet_dev}"
+                SPRING_PROFILES_ACTIVE: "${SPRING_PROFILES_ACTIVE:-dev}"
+                EUREKA_SERVER_URL: "${EUREKA_SERVER_URL:-http://eureka:8761/eureka/}"
+                EUREKA_PREFER_IP_ADDRESS: "${EUREKA_PREFER_IP_ADDRESS:-true}"
+                SWAGGER_ENABLED: "${SWAGGER_ENABLED:-false}"
+                SWAGGER_API_DOCS_PATH: "${SWAGGER_API_DOCS_PATH:-/v3/api-docs}"
+          '@
+
+          $override | docker compose -f docker-compose.yml -f - up -d --no-deps --pull always --wait pet-service
           exit $LASTEXITCODE
