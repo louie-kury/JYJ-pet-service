@@ -17,6 +17,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -82,10 +83,21 @@ class AuthenticatedMemberTest {
                 b -> b.issueTime(Date.from(issuedAt))
                         .expirationTime(Date.from(issuedAt.plusSeconds(300)))))).isEqualTo(ACCOUNT);
     }
-    @Test void readsDocumentedEnvironmentProperty() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {"INTERNAL_JWT_SECRET", "PET_AUTH_INTERNAL_TOKEN_SECRET", "pet.auth.internal-token-secret"})
+    void readsInternalKeyFromApplicationYaml(String property) throws Exception {
+        assertConfiguredKey(property + "=" + KEY);
+    }
+    @Test void prefersStandardKeyOverLegacyKey() throws Exception {
+        assertConfiguredKey("INTERNAL_JWT_SECRET=" + KEY, "PET_AUTH_INTERNAL_TOKEN_SECRET=obsolete");
+    }
+
+    private void assertConfiguredKey(String... properties) throws Exception {
         String signed = token(KEY, JWSAlgorithm.HS256, b -> {});
-        new ApplicationContextRunner().withBean(AuthenticatedMember.class)
-                .withPropertyValues("PET_AUTH_INTERNAL_TOKEN_SECRET=" + KEY)
+        new ApplicationContextRunner()
+                .withInitializer(new ConfigDataApplicationContextInitializer())
+                .withBean(AuthenticatedMember.class)
+                .withPropertyValues(properties)
                 .run(context -> assertThat(context.getBean(AuthenticatedMember.class).require(ACCOUNT, signed)).isEqualTo(ACCOUNT));
     }
     @Test void rejectsMissingConfiguration() {

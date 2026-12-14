@@ -27,6 +27,13 @@ class EurekaInstanceSettingsTest {
     }
 
     @Test
+    void prefersStandardFlagAndRegisteredHostname() throws Exception {
+        assertThat(hostName(Map.of("EUREKA_INSTANCE_PREFER_IP_ADDRESS", "false",
+            "EUREKA_PREFER_IP_ADDRESS", "true", "EUREKA_INSTANCE_HOSTNAME", "pet-service")))
+            .isEqualTo("pet-service");
+    }
+
+    @Test
     void missingIpKeepsDetectedAddress() throws Exception {
         assertThat(hostName(Map.of("EUREKA_PREFER_IP_ADDRESS", "true"))).isEqualTo("192.0.2.10");
     }
