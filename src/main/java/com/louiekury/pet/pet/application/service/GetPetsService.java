@@ -45,7 +45,7 @@ public class GetPetsService implements GetPetsUseCase {
 
     private PetListItemResult getPetResult(PetListData pet, LocalDate today) {
 
-        if (pet.getProfileMediaId() != null) {
+        if (pet.getProfileMediaId() != null && pet.getProfileMedia() == null) {
             throw new BusinessException(ErrorCode.MEDIA_SERVICE_UNAVAILABLE);
         }
 

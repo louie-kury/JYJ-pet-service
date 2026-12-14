@@ -1,6 +1,8 @@
 package com.louiekury.pet.pet.adapter.in.web.dto.response;
 
 import com.louiekury.pet.pet.application.port.in.dto.PetListItemResult;
+import com.louiekury.pet.pet.adapter.in.web.mapper.PetPhotoWebMapper;
+import com.louiekury.pet.pet.adapter.in.web.vo.MediaRefResponseVo;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
@@ -15,7 +17,7 @@ public class PetListItemResponseDto {
     private final String name;
     private final PetListItemResult.Species species;
     private final PetListItemResult.Breed breed;
-    private final Object profileMedia;
+    private final MediaRefResponseVo profileMedia;
     private final PetListItemResult.Age age;
     private final String sex;
 
@@ -25,7 +27,7 @@ public class PetListItemResponseDto {
             .name(result.getName())
             .species(result.getSpecies())
             .breed(result.getBreed())
-            .profileMedia(null)
+            .profileMedia(PetPhotoWebMapper.toVo(result.getProfileMedia()))
             .age(result.getAge())
             .sex(result.getSex())
             .build();

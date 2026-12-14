@@ -31,7 +31,7 @@ public class GetPetService implements GetPetUseCase {
 
         PetListData pet = data.getSummary();
 
-        if (pet.getProfileMediaId() != null) {
+        if (pet.getProfileMediaId() != null && pet.getProfileMedia() == null) {
             throw new BusinessException(ErrorCode.MEDIA_SERVICE_UNAVAILABLE);
         }
 
@@ -44,6 +44,7 @@ public class GetPetService implements GetPetUseCase {
 
         return PetResult.updated(pet.getPetId(), pet.getName(), pet.getSpecies(), pet.getBreedId(),
             pet.getBreedName(), birth, birth == null ? null : Period.between(birth, today), pet.getSex(),
-            data.getNeutered(), data.getWeight(), data.getVaccination(), data.getCreatedAt(), data.getUpdatedAt());
+            data.getNeutered(), data.getWeight(), data.getVaccination(), data.getCreatedAt(), data.getUpdatedAt(),
+            pet.getProfileMedia());
     }
 }

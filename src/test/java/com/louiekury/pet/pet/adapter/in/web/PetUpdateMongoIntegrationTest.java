@@ -1,11 +1,16 @@
 package com.louiekury.pet.pet.adapter.in.web;
 
 import org.junit.jupiter.api.*;
+import com.louiekury.pet.global.security.PetMediaTokens;
 import com.louiekury.pet.global.web.exception.GlobalExceptionHandler;
+import com.louiekury.pet.pet.adapter.out.persistence.CurrentPetPhotoPersistenceAdapter;
 import com.louiekury.pet.pet.adapter.out.persistence.PetBreedPersistenceAdapter;
 import com.louiekury.pet.pet.adapter.out.persistence.PetListPersistenceAdapter;
 import com.louiekury.pet.pet.adapter.out.persistence.PetUpdatePersistenceAdapter;
 import com.louiekury.pet.pet.application.port.in.dto.GetPetsQuery;
+import com.louiekury.pet.pet.application.port.in.dto.MediaRef;
+import com.louiekury.pet.pet.application.port.out.AttachPetPhotoPort;
+import com.louiekury.pet.pet.application.service.CheckPetPhotoAccessService;
 import com.louiekury.pet.pet.application.port.in.CreatePetUseCase;
 import com.louiekury.pet.pet.application.port.in.GetPetUseCase;
 import com.louiekury.pet.pet.application.port.in.GetPetsUseCase;
@@ -15,12 +20,18 @@ import com.louiekury.pet.shared.exception.BusinessException;
 import com.louiekury.pet.shared.exception.ErrorCode;
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.JWSObject;
+import com.nimbusds.jose.Payload;
+import com.nimbusds.jose.crypto.MACSigner;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.bson.Document;
 import org.bson.types.Decimal128;
@@ -35,6 +46,10 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -258,6 +273,86 @@ class PetUpdateMongoIntegrationTest {
                 .content("{\"speciesId\":\"missing\"}"))
             .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
         assertThat(stored("pet-1")).isEqualTo(before);
+    }
+
+    @Test
+    @DisplayName("반려동물 사진을 교체·제거하거나 반려동물을 삭제하면 인증된 내부 조회도 예전 사진을 거절한다")
+    void checksOnlyTheCurrentPhotoOfTheOwnerThroughInternalHttp() throws Exception {
+        String petId = UUID.randomUUID().toString();
+        String ownerId = UUID.randomUUID().toString();
+        String otherId = UUID.randomUUID().toString();
+        String first = UUID.randomUUID().toString();
+        String second = UUID.randomUUID().toString();
+        mongo.getCollection("pets").insertOne(pet(petId).append("caregiverId", ownerId));
+        var species = CatalogFixtures.species();
+        var breeds = CatalogFixtures.noBreeds();
+        Clock clock = Clock.fixed(Instant.parse("2026-11-25T00:00:00Z"), ZoneOffset.UTC);
+        String secret = "isolated-test-fixture-pet-media-32";
+        JWSObject token = new JWSObject(new JWSHeader(JWSAlgorithm.HS256), new Payload(Map.of(
+            "iss", "media-service", "sub", "media-service", "aud", List.of("pet-service"),
+            "scope", "pet-profile-photos:read", "iat", clock.instant().getEpochSecond(),
+            "exp", clock.instant().plusSeconds(60).getEpochSecond(), "jti", UUID.randomUUID().toString()
+        )));
+        token.sign(new MACSigner(secret));
+        AttachPetPhotoPort media = mock(AttachPetPhotoPort.class);
+        when(media.attach(petId, first, ownerId)).thenReturn(photo(first));
+        when(media.attach(petId, second, ownerId))
+            .thenThrow(new BusinessException(ErrorCode.MEDIA_SERVICE_UNAVAILABLE)).thenReturn(photo(second));
+        var updater = new UpdatePetService(new PetUpdatePersistenceAdapter(mongo, species, breeds),
+            breeds, species, clock, media);
+        var update = new PetUpdateController(new PetWebAdapter(mock(CreatePetUseCase.class),
+            mock(GetPetsUseCase.class), updater, mock(GetPetUseCase.class)));
+        var access = new PetPhotoAccessController(new PetMediaTokens(secret, clock),
+            new CheckPetPhotoAccessService(new CurrentPetPhotoPersistenceAdapter(mongo)));
+        var http = MockMvcBuilders.standaloneSetup(update, access)
+            .setMessageConverters(RequestTestConverter.create())
+            .setControllerAdvice(new GlobalExceptionHandler())
+            .defaultRequest(patch("/").requestAttr(PetRegistrationAuthInterceptor.CAREGIVER_ID, ownerId))
+            .build();
+
+        changePhoto(http, petId, "{\"profileMediaId\":\"" + first + "\"}");
+        assertThat(stored(petId).get("profileMedia", Document.class).getString("mediaId")).isEqualTo(first);
+        checkAccess(http, petId, first, ownerId, token.serialize(), 204);
+        checkAccess(http, petId, first, otherId, token.serialize(), 404);
+        http.perform(get("/api/internal/pets/{petId}/photos/{mediaId}/access", petId, first)
+                .header("X-Account-Id", ownerId)).andExpect(status().isUnauthorized());
+
+        changePhoto(http, petId, "{\"name\":\"이름 변경\"}");
+        changePhoto(http, petId, "{\"profileMediaId\":\"" + first + "\"}");
+        verify(media, times(1)).attach(petId, first, ownerId);
+        http.perform(patch("/api/pets/{petId}", petId).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"profileMediaId\":\"" + second + "\"}"))
+            .andExpect(status().isServiceUnavailable());
+        assertThat(stored(petId).getString("profileMediaId")).isEqualTo(first);
+        checkAccess(http, petId, first, ownerId, token.serialize(), 204);
+        checkAccess(http, petId, second, ownerId, token.serialize(), 404);
+        changePhoto(http, petId, "{\"profileMediaId\":\"" + second + "\"}");
+        checkAccess(http, petId, first, ownerId, token.serialize(), 404);
+        checkAccess(http, petId, second, ownerId, token.serialize(), 204);
+        changePhoto(http, petId, "{\"profileMediaId\":null}");
+        assertThat(stored(petId).get("profileMedia")).isNull();
+        checkAccess(http, petId, second, ownerId, token.serialize(), 404);
+
+        changePhoto(http, petId, "{\"profileMediaId\":\"" + second + "\"}");
+        mongo.getCollection("pets").updateOne(new Document("_id", petId),
+            new Document("$set", new Document("deletedAt", Date.from(clock.instant()))));
+        checkAccess(http, petId, second, ownerId, token.serialize(), 404);
+    }
+
+    private static void changePhoto(MockMvc http, String petId, String patchBody) throws Exception {
+        http.perform(patch("/api/pets/{petId}", petId).contentType(MediaType.APPLICATION_JSON).content(patchBody))
+            .andExpect(status().isOk());
+    }
+
+    private static void checkAccess(MockMvc http, String petId, String mediaId, String ownerId, String token,
+            int expectedStatus) throws Exception {
+        http.perform(get("/api/internal/pets/{petId}/photos/{mediaId}/access", petId, mediaId)
+                .header("X-Account-Id", ownerId).header("X-Internal-Token", token))
+            .andExpect(status().is(expectedStatus)).andExpect(content().string(""));
+    }
+
+    private static MediaRef photo(String mediaId) {
+        return new MediaRef(mediaId, "pet.png", "image/png", 512, "/media-service/api/media/" + mediaId + "/file");
     }
 
     private Document stored(String id) { return mongo.getCollection("pets").find(new Document("_id", id)).first(); }

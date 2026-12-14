@@ -2,7 +2,9 @@ package com.louiekury.pet.pet.application;
 
 import com.louiekury.pet.pet.application.port.in.dto.CreatePetCommand;
 import com.louiekury.pet.pet.application.service.CreatePetService;
+import com.louiekury.pet.pet.application.port.in.dto.MediaRef;
 import com.louiekury.pet.pet.application.port.in.dto.PetResult;
+import com.louiekury.pet.pet.application.port.out.AttachPetPhotoPort;
 import com.louiekury.pet.pet.application.port.out.CreatePetPort;
 import com.louiekury.pet.pet.application.port.out.GetPetBreedPort;
 import com.louiekury.pet.pet.domain.model.PetBreed;
@@ -15,7 +17,9 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -23,6 +27,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -163,6 +168,32 @@ class CreatePetServiceTest {
             "MALE", null, null, null, null, owner);
         assertCode(() -> service.createPet(input), ErrorCode.UNAUTHORIZED);
         verifyNoInteractions(insert, breeds);
+    }
+
+    @Test
+    @DisplayName("사진 연결 성공 뒤 등록 쓰기가 실패해도 같은 키로 동일한 반려동물에 연결을 재시도한다")
+    void retriesPhotoRegistrationWithTheSamePetAfterWriteFailure() {
+        String mediaId = UUID.randomUUID().toString();
+        String ownerId = UUID.randomUUID().toString();
+        String key = "photo-retry-key";
+        AttachPetPhotoPort photos = mock(AttachPetPhotoPort.class);
+        MediaRef photo = new MediaRef(mediaId, "pet.png", "image/png", 512,
+            "/media-service/api/media/" + mediaId + "/file");
+        when(photos.attach(anyString(), eq(mediaId), eq(ownerId))).thenReturn(photo);
+        when(insert.findPhotoRegistration(eq(key), eq(ownerId), anyString())).thenReturn(Optional.empty());
+        doThrow(new BusinessException(ErrorCode.PERSISTENCE_UNAVAILABLE)).doNothing()
+            .when(insert).createPetWithPhoto(any(PetResult.class), eq(key), eq(ownerId), anyString());
+        CreatePetService serviceWithPhoto = new CreatePetService(breeds, CatalogFixtures.species(), insert,
+            Clock.fixed(NOW, ZoneOffset.UTC), photos);
+        CreatePetCommand request = CreatePetCommand.of("루이", "dog", null, mediaId, null,
+            "MALE", null, null, null, key, ownerId);
+
+        assertCode(() -> serviceWithPhoto.createPet(request), ErrorCode.PERSISTENCE_UNAVAILABLE);
+        PetResult result = serviceWithPhoto.createPet(request);
+        ArgumentCaptor<String> petIds = ArgumentCaptor.forClass(String.class);
+        verify(photos, times(2)).attach(petIds.capture(), eq(mediaId), eq(ownerId));
+        assertThat(petIds.getAllValues()).isEqualTo(List.of(result.getPetId(), result.getPetId()));
+        assertThat(result.getProfileMedia()).isEqualTo(photo);
     }
 
     private static CreatePetCommand command(String breed, String media, LocalDate birth, String key) {

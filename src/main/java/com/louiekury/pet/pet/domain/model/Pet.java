@@ -19,10 +19,10 @@ public class Pet {
     private final BigDecimal weight;
     private final Boolean basicVaccinationCompleted;
 
-    private Pet(String name, PetSpecies species, String breedId, String profileMediaId,
+    private Pet(String petId, String name, PetSpecies species, String breedId, String profileMediaId,
             LocalDate birth, String sex, Boolean isNeutered, BigDecimal weight,
             Boolean basicVaccinationCompleted) {
-        this.petId = UUID.randomUUID().toString();
+        this.petId = petId;
         this.name = name;
         this.species = species;
         this.breedId = breedId;
@@ -37,7 +37,14 @@ public class Pet {
     public static Pet create(String name, PetSpecies species, String breedId,
             String profileMediaId, LocalDate birth, String sex, Boolean isNeutered,
             BigDecimal weight, Boolean basicVaccinationCompleted) {
-        return new Pet(name, species, breedId, profileMediaId, birth, sex, isNeutered,
+        return create(UUID.randomUUID().toString(), name, species, breedId, profileMediaId, birth, sex,
+            isNeutered, weight, basicVaccinationCompleted);
+    }
+
+    public static Pet create(String petId, String name, PetSpecies species, String breedId,
+            String profileMediaId, LocalDate birth, String sex, Boolean isNeutered,
+            BigDecimal weight, Boolean basicVaccinationCompleted) {
+        return new Pet(petId, name, species, breedId, profileMediaId, birth, sex, isNeutered,
             weight, basicVaccinationCompleted);
     }
 

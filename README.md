@@ -81,6 +81,12 @@ Atlas 무료 클러스터 호환을 위해 Liquibase의 이력·락 컬렉션 �
 
 앱 실행에는 앞서 안내한 MySQL·MongoDB 설정이 모두 필요합니다. Hibernate `ddl-auto=none`과 MongoDB 자동 인덱스 생성 비활성화를 유지합니다. 서버는 시작 시 완료 이력·활성 락 부재·등록 키 인덱스를 읽기 전용으로 검사하고 미준비·조회 실패면 기동을 중단합니다. 현재 앱 기동은 과거 MongoDB 종 seed·활성 상태에 의존하지 않습니다. 종·품종 요청은 별도로 MySQL `species`와 `breed` 테이블에 의존합니다. 체크섬의 실제 재계산·변조 거부는 별도 migration/status 명령의 책임이므로 배포 시 해당 검증을 생략하지 않습니다.
 
+## 반려동물 프로필 사진
+
+사진을 포함한 POST 등록에는 `Idempotency-Key`를 보냅니다. 결과가 불명확하면 같은 입력과 키로 재시도합니다. PATCH에서 `profileMediaId` 생략은 유지, 새 ID는 교체, `null`은 제거입니다. Pet은 연결 검증 뒤 기존 MongoDB 문서의 사진 참조를 갱신합니다.
+
+Media 직접 호출 주소는 `PET_MEDIA_BASE_URL`로 설정하며 기본값은 `http://media-service:8082`입니다. Pet과 Media 양쪽에 `PET_MEDIA_JWT_SECRET`을 주입합니다. 이 키는 Gateway→Pet 인증에 사용하는 키와 별도이며 최소 32 UTF-8 바이트입니다. Media는 내부 GET으로 소유자·미삭제·현재 사진 ID를 확인합니다. 허용은 204, 부재나 불일치는 404입니다.
+
 ## 빌드와 테스트
 
 ```sh

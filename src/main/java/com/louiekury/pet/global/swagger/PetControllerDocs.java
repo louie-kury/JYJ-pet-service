@@ -92,6 +92,7 @@ public interface PetControllerDocs {
     @ApiResponse(responseCode = "201", description = "성공")
     ResponseEntity<com.louiekury.pet.global.web.response.ApiResponse<PetDetailResponseDto>> createPet(
             CreatePetRequestDto request,
+            @Parameter(description = "사진을 포함한 등록에서는 필수입니다. 같은 요청을 재시도할 때 같은 키를 사용합니다.")
             String idempotencyKey,
             @Parameter(hidden = true) String caregiverId);
 }

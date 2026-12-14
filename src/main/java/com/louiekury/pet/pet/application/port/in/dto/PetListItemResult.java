@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 @Builder(access = AccessLevel.PRIVATE)
 public class PetListItemResult {
 
+    private final MediaRef profileMedia;
     private final String petId;
     private final String name;
     private final Species species;
@@ -22,6 +23,7 @@ public class PetListItemResult {
     public static PetListItemResult of(PetListData pet, Period age) {
         return PetListItemResult.builder()
             .petId(pet.getPetId())
+            .profileMedia(pet.getProfileMedia())
             .name(pet.getName())
             .species(new Species(pet.getSpecies().getSpeciesId(), pet.getSpecies().getName()))
             .breed(pet.getBreedId() == null ? null : new Breed(pet.getBreedId(), pet.getBreedName()))

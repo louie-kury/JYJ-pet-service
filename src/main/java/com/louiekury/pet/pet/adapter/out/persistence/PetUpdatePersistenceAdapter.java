@@ -1,5 +1,6 @@
 package com.louiekury.pet.pet.adapter.out.persistence;
 
+import com.louiekury.pet.pet.application.port.in.dto.MediaRef;
 import com.louiekury.pet.pet.application.port.out.GetPetBreedPort;
 import com.louiekury.pet.pet.application.port.out.GetPetSpeciesPort;
 import com.louiekury.pet.pet.application.port.out.UpdatePetPort;
@@ -52,7 +53,7 @@ public class PetUpdatePersistenceAdapter implements UpdatePetPort {
                 doc.getString("profileMediaId"), birth == null ? null : LocalDate.parse(birth),
                 doc.getString("sex"), doc.getBoolean("isNeutered"), decimal,
                 doc.getBoolean("basicVaccinationCompleted"), instant(doc.get("createdAt")),
-                instant(doc.get("updatedAt"))));
+                instant(doc.get("updatedAt")), MediaRefDocument.read(doc)));
         } catch (DataAccessException | MongoException | ClassCastException | DateTimeException e) {
             throw new BusinessException(ErrorCode.PERSISTENCE_UNAVAILABLE, e);
         }
@@ -60,11 +61,20 @@ public class PetUpdatePersistenceAdapter implements UpdatePetPort {
 
     @Override
     public boolean update(Data previous, Map<String, Object> changes, Instant now, String caregiverId) {
+        return updatePhoto(previous, changes, now, caregiverId, previous.getProfileMedia());
+    }
+
+    @Override
+    public boolean updatePhoto(Data previous, Map<String, Object> changes, Instant now,
+            String caregiverId, MediaRef profileMedia) {
         try {
             Criteria criteria = eligible(previous.getId(), caregiverId).and("updatedAt").is(Date.from(previous.getUpdatedAt()));
             Update update = new Update();
             changes.forEach((key, value) -> update.set(key, value instanceof LocalDate date ? date.toString()
                 : value instanceof BigDecimal decimal ? new Decimal128(decimal) : value));
+            if (changes.containsKey("profileMediaId")) {
+                update.set("profileMedia", MediaRefDocument.write(profileMedia));
+            }
             update.set("updatedAt", Date.from(now));
             return mongo.updateFirst(Query.query(criteria), update, "pets").getMatchedCount() == 1;
         } catch (DataAccessException | MongoException e) {

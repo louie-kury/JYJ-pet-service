@@ -5,6 +5,8 @@ import com.louiekury.pet.pet.application.port.in.dto.PetResult;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import com.louiekury.pet.pet.adapter.in.web.mapper.PetPhotoWebMapper;
+import com.louiekury.pet.pet.adapter.in.web.vo.MediaRefResponseVo;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
@@ -19,7 +21,7 @@ public class PetDetailResponseDto {
     private final String name;
     private final PetResult.Species species;
     private final PetResult.Breed breed;
-    private final Object profileMedia;
+    private final MediaRefResponseVo profileMedia;
     private final LocalDate birth;
     private final PetResult.Age age;
     private final String sex;
@@ -35,7 +37,7 @@ public class PetDetailResponseDto {
             .name(result.getName())
             .species(result.getSpecies())
             .breed(result.getBreed())
-            .profileMedia(null)
+            .profileMedia(PetPhotoWebMapper.toVo(result.getProfileMedia()))
             .birth(result.getBirth())
             .age(result.getAge())
             .sex(result.getSex())

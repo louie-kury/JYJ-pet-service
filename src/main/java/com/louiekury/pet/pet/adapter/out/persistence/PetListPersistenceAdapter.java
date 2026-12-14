@@ -42,7 +42,7 @@ public class PetListPersistenceAdapter implements GetPetsPort {
             long total = mongoTemplate.count(Query.query(owner), "pets");
             Query page = Query.query(owner).with(Sort.by(Sort.Direction.DESC, "createdAt", "_id"))
                 .skip(query.getOffset()).limit(query.getSize());
-            page.fields().include("_id", "name", "speciesId", "breedId", "profileMediaId", "birth", "sex",
+            page.fields().include("_id", "name", "speciesId", "breedId", "profileMediaId", "profileMedia", "birth", "sex",
                 "registration.responseSnapshot.breed", "registration.responseSnapshot.species.speciesId");
             List<Document> pets = mongoTemplate.find(page, Document.class, "pets");
             CatalogCache catalogs = getCatalogs(pets);
@@ -103,7 +103,8 @@ public class PetListPersistenceAdapter implements GetPetsPort {
         }
 
         return PetListData.of(getString(pet, "_id", false), getString(pet, "name", false), species,
-            breedId, breedName, getString(pet, "profileMediaId", true), birthday, sex);
+            breedId, breedName, getString(pet, "profileMediaId", true), birthday, sex,
+            MediaRefDocument.read(pet));
     }
 
     private String getBreedName(Document pet, PetSpecies species, String breedId, CatalogCache catalogs) {

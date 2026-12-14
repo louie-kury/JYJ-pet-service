@@ -1,5 +1,7 @@
 package com.louiekury.pet.pet.application.service;
 
+import com.louiekury.pet.pet.application.port.in.dto.MediaRef;
+import com.louiekury.pet.pet.application.port.out.AttachPetPhotoPort;
 import com.louiekury.pet.pet.application.port.in.dto.PetResult;
 import com.louiekury.pet.pet.application.port.in.UpdatePetUseCase;
 import com.louiekury.pet.pet.application.port.out.GetPetBreedPort;
@@ -18,17 +20,32 @@ import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.Map;
 import java.util.Objects;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 @Service
-@RequiredArgsConstructor
 public class UpdatePetService implements UpdatePetUseCase {
 
     private final UpdatePetPort port;
     private final GetPetBreedPort breedPort;
     private final GetPetSpeciesPort speciesPort;
     private final Clock clock;
+    private final AttachPetPhotoPort photos;
+
+    public UpdatePetService(UpdatePetPort port, GetPetBreedPort breedPort, GetPetSpeciesPort speciesPort,
+            Clock clock) {
+        this(port, breedPort, speciesPort, clock, null);
+    }
+
+    @Autowired
+    public UpdatePetService(UpdatePetPort port, GetPetBreedPort breedPort, GetPetSpeciesPort speciesPort,
+            Clock clock, AttachPetPhotoPort photos) {
+        this.port = port;
+        this.breedPort = breedPort;
+        this.speciesPort = speciesPort;
+        this.clock = clock;
+        this.photos = photos;
+    }
 
     @Override
     public PetResult updatePet(String id, Map<String, Object> changes, String caregiverId) {
@@ -40,6 +57,10 @@ public class UpdatePetService implements UpdatePetUseCase {
         if (changes.isEmpty()) {
             throw new BusinessException(ErrorCode.EMPTY_UPDATE);
         }
+
+        boolean touchesPhoto = changes.containsKey("profileMediaId");
+        MediaRef attachedPhoto = null;
+        String originalPhotoId = null;
 
         for (int attempt = 0; attempt < 3; attempt++) {
             UpdatePetPort.Data old = port.find(id, changes, caregiverId)
@@ -65,8 +86,14 @@ public class UpdatePetService implements UpdatePetUseCase {
 
             String media = (String) changes.getOrDefault("profileMediaId", old.getProfileMediaId());
             require(media == null || !media.isBlank());
-            if (media != null) {
+            if (media != null && photos == null) {
                 throw new BusinessException(ErrorCode.MEDIA_SERVICE_UNAVAILABLE);
+            }
+            if (attempt == 0) {
+                originalPhotoId = old.getProfileMediaId();
+            } else if (touchesPhoto && !Objects.equals(originalPhotoId, old.getProfileMediaId())
+                    && !Objects.equals(media, old.getProfileMediaId())) {
+                throw new BusinessException(ErrorCode.PERSISTENCE_UNAVAILABLE);
             }
 
             String sex = (String) changes.getOrDefault("sex", old.getSex());
@@ -95,12 +122,29 @@ public class UpdatePetService implements UpdatePetUseCase {
             if (changes.containsKey("name")) {
                 changes.put("name", name);
             }
-            if (port.update(old, changes, now, caregiverId)) {
+            MediaRef ref = old.getProfileMedia();
+            if (touchesPhoto) {
+                if (media == null) {
+                    ref = null;
+                } else if (!media.equals(old.getProfileMediaId()) || ref == null) {
+                    require(CreatePetService.isCanonicalUuid(id) && CreatePetService.isCanonicalUuid(media)
+                        && CreatePetService.isCanonicalUuid(caregiverId));
+                    if (attachedPhoto == null) {
+                        attachedPhoto = photos.attach(id, media, caregiverId);
+                    }
+                    ref = attachedPhoto;
+                }
+            }
+
+            boolean updated = touchesPhoto && photos != null
+                ? port.updatePhoto(old, changes, now, caregiverId, ref)
+                : port.update(old, changes, now, caregiverId);
+            if (updated) {
                 Boolean neutered = (Boolean) changes.getOrDefault("isNeutered", old.getNeutered());
                 Boolean vaccination = (Boolean) changes.getOrDefault("basicVaccinationCompleted", old.getVaccination());
                 return PetResult.updated(id, name, species, breedId, breedName, birth,
                     birth == null ? null : Period.between(birth, today), sex, neutered, weight,
-                    vaccination, old.getCreatedAt(), now);
+                    vaccination, old.getCreatedAt(), now, ref);
             }
         }
 

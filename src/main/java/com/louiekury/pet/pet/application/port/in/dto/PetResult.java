@@ -17,6 +17,7 @@ import lombok.RequiredArgsConstructor;
 @Builder(access = AccessLevel.PRIVATE)
 public class PetResult {
 
+    private final MediaRef profileMedia;
     private final String petId;
     private final String name;
     private final Species species;
@@ -31,8 +32,13 @@ public class PetResult {
     private final Instant updatedAt;
 
     public static PetResult of(Pet pet, PetBreed breed, Instant createdAt, Period age) {
+        return of(pet, breed, createdAt, age, null);
+    }
+
+    public static PetResult of(Pet pet, PetBreed breed, Instant createdAt, Period age, MediaRef profileMedia) {
         return PetResult.builder()
             .petId(pet.getPetId())
+            .profileMedia(profileMedia)
             .name(pet.getName())
             .species(new Species(pet.getSpecies().getSpeciesId(), pet.getSpecies().getName()))
             .breed(breed == null ? null : new Breed(breed.getBreedId(), breed.getName()))
@@ -50,13 +56,40 @@ public class PetResult {
     public static PetResult updated(String id, String name, PetSpecies species,
             String breedId, String breedName, LocalDate birth, Period age, String sex,
             Boolean neutered, BigDecimal weight, Boolean vaccination, Instant createdAt, Instant updatedAt) {
+        return updated(id, name, species, breedId, breedName, birth, age, sex, neutered, weight, vaccination,
+            createdAt, updatedAt, null);
+    }
+
+    public static PetResult updated(String id, String name, PetSpecies species,
+            String breedId, String breedName, LocalDate birth, Period age, String sex,
+            Boolean neutered, BigDecimal weight, Boolean vaccination, Instant createdAt, Instant updatedAt,
+            MediaRef profileMedia) {
+        return updated(id, name, species, breedId, breedName, birth,
+            age == null ? null : new Age(age.getYears(), age.getMonths()), sex, neutered, weight, vaccination,
+            createdAt, updatedAt, profileMedia);
+    }
+
+    public static PetResult restored(String id, String name, PetSpecies species,
+            String breedId, String breedName, LocalDate birth, Integer years, Integer months, String sex,
+            Boolean neutered, BigDecimal weight, Boolean vaccination, Instant createdAt, Instant updatedAt,
+            MediaRef profileMedia) {
+        return updated(id, name, species, breedId, breedName, birth,
+            years == null ? null : new Age(years, months), sex, neutered, weight, vaccination,
+            createdAt, updatedAt, profileMedia);
+    }
+
+    private static PetResult updated(String id, String name, PetSpecies species,
+            String breedId, String breedName, LocalDate birth, Age age, String sex,
+            Boolean neutered, BigDecimal weight, Boolean vaccination, Instant createdAt, Instant updatedAt,
+            MediaRef profileMedia) {
         return PetResult.builder()
             .petId(id)
+            .profileMedia(profileMedia)
             .name(name)
             .species(new Species(species.getSpeciesId(), species.getName()))
             .breed(breedId == null ? null : new Breed(breedId, breedName))
             .birth(birth)
-            .age(age == null ? null : new Age(age.getYears(), age.getMonths()))
+            .age(age)
             .sex(sex)
             .isNeutered(neutered)
             .weight(weight)
