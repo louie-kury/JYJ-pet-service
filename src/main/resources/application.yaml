@@ -1,4 +1,6 @@
 spring:
+  config:
+    import: optional:file:../.env[.properties],optional:file:.env[.properties]
   application:
     name: pet-service
   datasource:
@@ -58,4 +60,5 @@ eureka:
     service-url:
       defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka/}
   instance:
-    prefer-ip-address: ${EUREKA_INSTANCE_PREFER_IP_ADDRESS:${EUREKA_PREFER_IP_ADDRESS:true}}
+    prefer-ip-address: ${EUREKA_INSTANCE_PREFER_IP_ADDRESS:${EUREKA_PREFER_IP_ADDRESS:false}}
+    hostname: ${EUREKA_INSTANCE_HOSTNAME:pet-service}

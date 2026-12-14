@@ -65,9 +65,6 @@ public class UpdatePetService implements UpdatePetUseCase {
 
             String media = (String) changes.getOrDefault("profileMediaId", old.getProfileMediaId());
             require(media == null || !media.isBlank());
-            if (media != null) {
-                throw new BusinessException(ErrorCode.MEDIA_SERVICE_UNAVAILABLE);
-            }
 
             String sex = (String) changes.getOrDefault("sex", old.getSex());
             require("MALE".equals(sex) || "FEMALE".equals(sex));
@@ -100,7 +97,7 @@ public class UpdatePetService implements UpdatePetUseCase {
                 Boolean vaccination = (Boolean) changes.getOrDefault("basicVaccinationCompleted", old.getVaccination());
                 return PetResult.updated(id, name, species, breedId, breedName, birth,
                     birth == null ? null : Period.between(birth, today), sex, neutered, weight,
-                    vaccination, old.getCreatedAt(), now);
+                    vaccination, old.getCreatedAt(), now, media);
             }
         }
 

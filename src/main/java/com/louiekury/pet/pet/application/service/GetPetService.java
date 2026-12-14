@@ -31,10 +31,6 @@ public class GetPetService implements GetPetUseCase {
 
         PetListData pet = data.getSummary();
 
-        if (pet.getProfileMediaId() != null) {
-            throw new BusinessException(ErrorCode.MEDIA_SERVICE_UNAVAILABLE);
-        }
-
         LocalDate today = clock.instant().atZone(ZoneId.of("Asia/Seoul")).toLocalDate();
         LocalDate birth = pet.getBirth();
 
@@ -44,6 +40,7 @@ public class GetPetService implements GetPetUseCase {
 
         return PetResult.updated(pet.getPetId(), pet.getName(), pet.getSpecies(), pet.getBreedId(),
             pet.getBreedName(), birth, birth == null ? null : Period.between(birth, today), pet.getSex(),
-            data.getNeutered(), data.getWeight(), data.getVaccination(), data.getCreatedAt(), data.getUpdatedAt());
+            data.getNeutered(), data.getWeight(), data.getVaccination(), data.getCreatedAt(),
+            data.getUpdatedAt(), pet.getProfileMediaId());
     }
 }

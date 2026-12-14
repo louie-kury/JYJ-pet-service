@@ -48,7 +48,7 @@ class PetDetailWebTest {
         var now = Instant.parse("2026-11-26T00:00:00Z");
         when(detail.getPet("pet-1", "member-1")).thenReturn(PetResult.updated(
             "pet-1", "루이", new PetSpecies("dog", "강아지"), null, null, null, null,
-            "MALE", true, new BigDecimal("5.2"), false, now, now));
+            "MALE", true, new BigDecimal("5.2"), false, now, now, null));
         MockMvc mvc = MockMvcBuilders.standaloneSetup(new PetController(new PetWebAdapter(
             mock(CreatePetUseCase.class), mock(GetPetsUseCase.class), mock(UpdatePetUseCase.class), detail)))
             .addInterceptors(new PetRegistrationAuthInterceptor(auth))

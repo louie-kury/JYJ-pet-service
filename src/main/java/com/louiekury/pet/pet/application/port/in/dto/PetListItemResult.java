@@ -18,6 +18,7 @@ public class PetListItemResult {
     private final Breed breed;
     private final Age age;
     private final String sex;
+    private final String profileMediaId;
 
     public static PetListItemResult of(PetListData pet, Period age) {
         return PetListItemResult.builder()
@@ -27,6 +28,7 @@ public class PetListItemResult {
             .breed(pet.getBreedId() == null ? null : new Breed(pet.getBreedId(), pet.getBreedName()))
             .age(age == null ? null : new Age(age.getYears(), age.getMonths()))
             .sex(pet.getSex())
+            .profileMediaId(pet.getProfileMediaId())
             .build();
     }
 

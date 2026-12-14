@@ -76,10 +76,6 @@ public class CreatePetService implements CreatePetUseCase {
             command.getBasicVaccinationCompleted()
         );
 
-        if (pet.getProfileMediaId() != null) {
-            throw new BusinessException(ErrorCode.MEDIA_SERVICE_UNAVAILABLE);
-        }
-
         PetBreed breed = null;
 
         if (pet.getBreedId() != null) {
