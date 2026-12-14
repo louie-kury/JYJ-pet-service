@@ -27,17 +27,23 @@ jobs:
         env:
           DEPLOY_IMAGE: ${{ vars.IMAGE_REPOSITORY || format('{0}/pet', secrets.DOCKER_USERNAME) }}:${{ vars.IMAGE_TAG || 'latest' }}
           COMPOSE_PROJECT_NAME: ${{ vars.COMPOSE_PROJECT_NAME || 'deploy-service' }}
-          DOCKER_NETWORK: ${{ vars.DOCKER_NETWORK || 'louiekury-network' }}
-          AUTH_KEYS_DIR: ${{ vars.AUTH_KEYS_DIR || 'C:/ProgramData/KJH/Auth/keys' }}
-          SPRING_PROFILES_ACTIVE: ${{ vars.SPRING_PROFILES_ACTIVE || secrets.SPRING_PROFILES_ACTIVE }}
-          MYSQL_PORT: ${{ vars.MYSQL_PORT || secrets.MYSQL_PORT }}
-          DATA_SERVER_HOST: ${{ vars.DATA_SERVER_HOST || secrets.DATA_SERVER_HOST }}
-          REMOTE_DB_USER: ${{ vars.REMOTE_DB_USER || secrets.REMOTE_DB_USER }}
-          REMOTE_DB_PASSWORD: ${{ vars.REMOTE_DB_PASSWORD || secrets.REMOTE_DB_PASSWORD }}
-          mongoDB_URL: ${{ vars.mongoDB_URL || secrets.mongoDB_URL }}
-          MONGODB_DATABASE: ${{ vars.MONGODB_DATABASE || secrets.MONGODB_DATABASE }}
-          EUREKA_SERVER_URL: ${{ vars.EUREKA_SERVER_URL || secrets.EUREKA_SERVER_URL }}
+          DOCKER_NETWORK: ${{ vars.DOCKER_NETWORK || 'pawintalk-network' }}
+          SPRING_PROFILES_ACTIVE: ${{ vars.SPRING_PROFILES_ACTIVE }}
+          MYSQL_URL: ${{ vars.MYSQL_URL }}
+          MYSQL_USERNAME: ${{ vars.MYSQL_USERNAME }}
+          MYSQL_PASSWORD: ${{ secrets.MYSQL_PASSWORD }}
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          MONGODB_DATABASE: ${{ vars.MONGODB_DATABASE }}
+          PET_AUTH_INTERNAL_TOKEN_SECRET: ${{ secrets.PET_AUTH_INTERNAL_TOKEN_SECRET }}
+          EUREKA_SERVER_URL: ${{ vars.EUREKA_SERVER_URL }}
+          EUREKA_PREFER_IP_ADDRESS: ${{ vars.EUREKA_PREFER_IP_ADDRESS }}
+          EUREKA_INSTANCE_HOSTNAME: ${{ vars.EUREKA_INSTANCE_HOSTNAME }}
+          SWAGGER_ENABLED: ${{ vars.SWAGGER_ENABLED }}
+          SWAGGER_API_DOCS_PATH: ${{ vars.SWAGGER_API_DOCS_PATH }}
         run: |
           $ErrorActionPreference = 'Stop'
+          if ([Text.Encoding]::UTF8.GetByteCount([string]$env:PET_AUTH_INTERNAL_TOKEN_SECRET) -lt 32) {
+            throw 'PET_AUTH_INTERNAL_TOKEN_SECRET must be at least 32 UTF-8 bytes.'
+          }
           docker compose -f deploy/service.yml up -d --no-deps --pull always --wait pet-service
           if ($LASTEXITCODE -ne 0) { throw '배포에 실패했습니다.' }

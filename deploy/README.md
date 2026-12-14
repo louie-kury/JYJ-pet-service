@@ -28,9 +28,9 @@ docker compose --env-file .env -f deploy/service.yml up
 
 `.env` 는 커밋하지 않습니다. yml 에 `:-기본값` 이 있는 키는 `.env` 와 Actions 변수가 모두 없으면 그 기본값을 씁니다. `:?` 인 키는 값이 없으면 배포가 멈춥니다.
 
-이 서비스의 변수는 `SPRING_PROFILES_ACTIVE` 입니다. 비밀값으로 채우는 이름은 `DATA_SERVER_HOST`, `MYSQL_PORT`, `REMOTE_DB_USER`, `REMOTE_DB_PASSWORD`, `mongoDB_URL`, `MONGODB_DATABASE` 입니다. 비어 있어도 되는 값은 없음 입니다.
+이 서비스의 변수는 `SPRING_PROFILES_ACTIVE`, `MYSQL_URL`, `MYSQL_USERNAME`, `MONGODB_DATABASE`, `EUREKA_SERVER_URL`, `EUREKA_PREFER_IP_ADDRESS`, `EUREKA_INSTANCE_HOSTNAME`, `SWAGGER_ENABLED`, `SWAGGER_API_DOCS_PATH` 입니다. 비밀값으로 채우는 이름은 `MYSQL_PASSWORD`, `MONGODB_URI`, `PET_AUTH_INTERNAL_TOKEN_SECRET` 입니다.
 
-배포는 이 저장소의 `deploy/service.yml` 만 사용하고, 네트워크 `louiekury-network` 에 붙습니다. 프로젝트 이름은 `deploy-service` 입니다. 바꾸려면 변수 `COMPOSE_PROJECT_NAME`, `DOCKER_NETWORK` 를 둡니다.
+배포는 이 저장소의 `deploy/service.yml` 만 사용하고, 네트워크 `pawintalk-network` 에 붙습니다. 프로젝트 이름은 `deploy-service` 입니다. 바꾸려면 변수 `COMPOSE_PROJECT_NAME`, `DOCKER_NETWORK` 를 둡니다.
 
 ## 배포 확인
 

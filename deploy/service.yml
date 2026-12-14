@@ -3,16 +3,20 @@ services:
     image: ${DEPLOY_IMAGE:?Set DEPLOY_IMAGE}
     container_name: pet-service
     environment:
-      SPRING_PROFILES_ACTIVE: "${SPRING_PROFILES_ACTIVE:?}"
-      MYSQL_PORT: "${MYSQL_PORT:-3306}"
-      MYSQL_URL: "jdbc:mysql://${DATA_SERVER_HOST:?}:${MYSQL_PORT:-3306}/svc_pet?allowPublicKeyRetrieval=true&useSSL=false"
-      MYSQL_USERNAME: "${REMOTE_DB_USER:?}"
-      MYSQL_PASSWORD: "${REMOTE_DB_PASSWORD:?}"
-      MONGODB_URI: "${mongoDB_URL:?}"
-      MONGODB_DATABASE: "${MONGODB_DATABASE:?}"
+      SPRING_PROFILES_ACTIVE: "${SPRING_PROFILES_ACTIVE:-dev}"
+      MYSQL_URL: "${MYSQL_URL:?Set MYSQL_URL}"
+      MYSQL_USERNAME: "${MYSQL_USERNAME:?Set MYSQL_USERNAME}"
+      MYSQL_PASSWORD: "${MYSQL_PASSWORD:?Set MYSQL_PASSWORD}"
+      MONGODB_URI: "${MONGODB_URI:?Set MONGODB_URI}"
+      MONGODB_DATABASE: "${MONGODB_DATABASE:?Set MONGODB_DATABASE}"
+      PET_AUTH_INTERNAL_TOKEN_SECRET: "${PET_AUTH_INTERNAL_TOKEN_SECRET:?Set PET_AUTH_INTERNAL_TOKEN_SECRET}"
       EUREKA_SERVER_URL: "${EUREKA_SERVER_URL:-http://eureka:8761/eureka/}"
+      EUREKA_PREFER_IP_ADDRESS: "${EUREKA_PREFER_IP_ADDRESS:-true}"
+      EUREKA_INSTANCE_HOSTNAME: "${EUREKA_INSTANCE_HOSTNAME:-pet-service}"
+      SWAGGER_ENABLED: "${SWAGGER_ENABLED:-false}"
+      SWAGGER_API_DOCS_PATH: "${SWAGGER_API_DOCS_PATH:-/v3/api-docs}"
     networks: [app]
 networks:
   app:
-    name: ${DOCKER_NETWORK:-louiekury-network}
+    name: ${DOCKER_NETWORK:-pawintalk-network}
     external: true
