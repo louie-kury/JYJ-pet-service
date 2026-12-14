@@ -24,22 +24,16 @@ jobs:
           DEPLOY_IMAGE: ${{ vars.IMAGE_REPOSITORY || format('{0}/pet', secrets.DOCKER_USERNAME) }}:${{ vars.IMAGE_TAG || 'latest' }}
           COMPOSE_PROJECT_NAME: ${{ vars.COMPOSE_PROJECT_NAME || 'deploy-service' }}
           DOCKER_NETWORK: ${{ vars.DOCKER_NETWORK || 'louiekury-network' }}
-          AUTH_KEYS_DIR: ${{ vars.AUTH_KEYS_DIR }}
-          SPRING_PROFILES_ACTIVE: ${{ vars.SPRING_PROFILES_ACTIVE || secrets.SPRING_PROFILES_ACTIVE }}
-          MYSQL_PORT: ${{ vars.MYSQL_PORT || secrets.MYSQL_PORT }}
-          DATA_SERVER_HOST: ${{ vars.DATA_SERVER_HOST || secrets.DATA_SERVER_HOST }}
-          REMOTE_DB_USER: ${{ vars.REMOTE_DB_USER || secrets.REMOTE_DB_USER }}
-          REMOTE_DB_PASSWORD: ${{ vars.REMOTE_DB_PASSWORD || secrets.REMOTE_DB_PASSWORD }}
-          mongoDB_URL: ${{ vars.mongoDB_URL || secrets.mongoDB_URL }}
-          MONGODB_DATABASE: ${{ vars.MONGODB_DATABASE || secrets.MONGODB_DATABASE }}
-          EUREKA_SERVER_URL: ${{ vars.EUREKA_SERVER_URL || secrets.EUREKA_SERVER_URL }}
+          SPRING_PROFILES_ACTIVE: ${{ vars.SPRING_PROFILES_ACTIVE || secrets.SPRING_PROFILES_ACTIVE || 'prod' }}
           MYSQL_URL: ${{ vars.MYSQL_URL || secrets.MYSQL_URL }}
           MYSQL_USERNAME: ${{ vars.MYSQL_USERNAME || secrets.MYSQL_USERNAME }}
           MYSQL_PASSWORD: ${{ secrets.MYSQL_PASSWORD }}
           MONGODB_URI: ${{ secrets.MONGODB_URI }}
-          PET_AUTH_INTERNAL_TOKEN_SECRET: ${{ secrets.PET_AUTH_INTERNAL_TOKEN_SECRET }}
-          EUREKA_PREFER_IP_ADDRESS: ${{ vars.EUREKA_PREFER_IP_ADDRESS }}
+          MONGODB_DATABASE: ${{ vars.MONGODB_DATABASE || secrets.MONGODB_DATABASE }}
+          INTERNAL_JWT_SECRET: ${{ secrets.INTERNAL_JWT_SECRET || secrets.PET_AUTH_INTERNAL_TOKEN_SECRET }}
+          EUREKA_SERVER_URL: ${{ vars.EUREKA_SERVER_URL || secrets.EUREKA_SERVER_URL }}
           EUREKA_INSTANCE_HOSTNAME: ${{ vars.EUREKA_INSTANCE_HOSTNAME }}
+          EUREKA_INSTANCE_PREFER_IP_ADDRESS: ${{ vars.EUREKA_INSTANCE_PREFER_IP_ADDRESS || vars.EUREKA_PREFER_IP_ADDRESS }}
           SWAGGER_ENABLED: ${{ vars.SWAGGER_ENABLED }}
           SWAGGER_API_DOCS_PATH: ${{ vars.SWAGGER_API_DOCS_PATH }}
         run: |
@@ -54,13 +48,20 @@ jobs:
           trap 'rm -rf "$work"' EXIT
           umask 077
           : > "$work/actions.env"
-          names="DEPLOY_IMAGE COMPOSE_PROJECT_NAME DOCKER_NETWORK AUTH_KEYS_DIR $(grep -oE '\$\{[A-Za-z_][A-Za-z0-9_]*' deploy/service.yml | sed 's/\${//' | sort -u)"
+          names="COMPOSE_PROJECT_NAME $(grep -oE '\$\{[A-Za-z_][A-Za-z0-9_]*' deploy/service.yml | sed 's/\${//' | sort -u)"
           for name in $names; do
             value="${!name-}"
-            if [[ -n "$value" ]]; then
-              printf '%s=%s\n' "$name" "$value" >> "$work/actions.env"
-            fi
+            [[ -n "$value" ]] || continue
+            # Compose가 비밀값 안의 $ 등을 다시 해석하지 않도록 작은따옴표로 감싼다.
+            case "$name" in
+              MYSQL_PASSWORD|MONGODB_URI|INTERNAL_JWT_SECRET)
+                value=${value//\'/\\\'}
+                printf "%s='%s'\n" "$name" "$value" ;;
+              *)
+                printf '%s=%s\n' "$name" "$value" ;;
+            esac >> "$work/actions.env"
           done
+          docker compose --env-file "$work/actions.env" -f deploy/service.yml config --quiet
           remote=$("${ssh_base[@]}" "$EC2_USER@$EC2_HOST" mktemp -d)
           scp -o BatchMode=yes -o StrictHostKeyChecking=yes -i ~/.ssh/id_deploy \
             deploy/service.yml "$work/actions.env" "$EC2_USER@$EC2_HOST:$remote/"
