@@ -45,10 +45,6 @@ public class GetPetsService implements GetPetsUseCase {
 
     private PetListItemResult getPetResult(PetListData pet, LocalDate today) {
 
-        if (pet.getProfileMediaId() != null) {
-            throw new BusinessException(ErrorCode.MEDIA_SERVICE_UNAVAILABLE);
-        }
-
         if (pet.getBirth() != null && (pet.getBirth().getYear() < 1
                 || pet.getBirth().getYear() > 9999 || pet.getBirth().isAfter(today))) {
             throw new BusinessException(ErrorCode.PET_QUERY_UNAVAILABLE);

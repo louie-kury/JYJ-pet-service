@@ -40,10 +40,9 @@ class GetPetServiceTest {
             ex -> assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.UNAUTHORIZED));
         verifyNoInteractions(port);
     }
-    @Test void rejectsUnresolvedMedia() {
+    @Test void returnsStoredProfileMedia() {
         PetListData pet = PetListData.of("pet-1", "루이", new PetSpecies("dog", "강아지"), null, null, "media-1", null, "MALE");
         when(port.getPet("pet-1", "member-1")).thenReturn(Optional.of(new GetPetPort.Data(pet, null, null, null, CREATED, CREATED)));
-        assertThatThrownBy(() -> service.getPet("pet-1", "member-1")).isInstanceOfSatisfying(BusinessException.class,
-            ex -> assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.MEDIA_SERVICE_UNAVAILABLE));
+        assertThat(service.getPet("pet-1", "member-1").getProfileMediaId()).isEqualTo("media-1");
     }
 }

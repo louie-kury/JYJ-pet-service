@@ -58,7 +58,7 @@ public class PetMongoDocument extends BaseDocument {
         document.name = result.getName();
         document.speciesId = result.getSpecies().getSpeciesId();
         document.breedId = result.getBreed() == null ? null : result.getBreed().getBreedId();
-        document.profileMediaId = null;
+        document.profileMediaId = result.getProfileMediaId();
         document.birth = result.getBirth() == null ? null : result.getBirth().toString();
         document.sex = result.getSex();
         document.isNeutered = result.getIsNeutered();
@@ -72,7 +72,8 @@ public class PetMongoDocument extends BaseDocument {
             "name", result.getSpecies().getName()));
         snapshot.put("breed", result.getBreed() == null ? null
             : Map.of("breedId", result.getBreed().getBreedId(), "name", result.getBreed().getName()));
-        snapshot.put("profileMedia", null);
+        snapshot.put("profileMedia", result.getProfileMediaId() == null ? null
+            : Map.of("mediaId", result.getProfileMediaId()));
         snapshot.put("birth", document.birth);
         snapshot.put("age", result.getAge() == null ? null
             : Map.of("years", result.getAge().getYears(), "months", result.getAge().getMonths()));

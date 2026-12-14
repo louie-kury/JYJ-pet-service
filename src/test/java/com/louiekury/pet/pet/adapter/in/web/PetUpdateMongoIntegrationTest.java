@@ -101,12 +101,12 @@ class PetUpdateMongoIntegrationTest {
     }
 
     @Test
-    void unverifiedMediaLeavesDocumentUnchanged() throws Exception {
-        Document before = stored("pet-1");
+    void storesProfileMediaId() throws Exception {
         mvc.perform(patch("/api/pets/pet-1").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"profileMediaId\":\"media-1\"}"))
-            .andExpect(status().isServiceUnavailable());
-        assertThat(stored("pet-1")).isEqualTo(before);
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.profileMedia.mediaId").value("media-1"));
+        assertThat(stored("pet-1").getString("profileMediaId")).isEqualTo("media-1");
     }
 
     @Test

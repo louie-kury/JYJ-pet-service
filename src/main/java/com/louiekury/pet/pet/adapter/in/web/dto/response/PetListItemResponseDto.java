@@ -15,7 +15,7 @@ public class PetListItemResponseDto {
     private final String name;
     private final PetListItemResult.Species species;
     private final PetListItemResult.Breed breed;
-    private final Object profileMedia;
+    private final ProfileMediaResponse profileMedia;
     private final PetListItemResult.Age age;
     private final String sex;
 
@@ -25,7 +25,7 @@ public class PetListItemResponseDto {
             .name(result.getName())
             .species(result.getSpecies())
             .breed(result.getBreed())
-            .profileMedia(null)
+            .profileMedia(ProfileMediaResponse.of(result.getProfileMediaId()))
             .age(result.getAge())
             .sex(result.getSex())
             .build();

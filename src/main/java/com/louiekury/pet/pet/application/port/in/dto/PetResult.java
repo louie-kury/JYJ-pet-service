@@ -27,6 +27,7 @@ public class PetResult {
     private final Boolean isNeutered;
     private final BigDecimal weight;
     private final Boolean basicVaccinationCompleted;
+    private final String profileMediaId;
     private final Instant createdAt;
     private final Instant updatedAt;
 
@@ -42,6 +43,7 @@ public class PetResult {
             .isNeutered(pet.getIsNeutered())
             .weight(pet.getWeight())
             .basicVaccinationCompleted(pet.getBasicVaccinationCompleted())
+            .profileMediaId(pet.getProfileMediaId())
             .createdAt(createdAt)
             .updatedAt(createdAt)
             .build();
@@ -49,7 +51,8 @@ public class PetResult {
 
     public static PetResult updated(String id, String name, PetSpecies species,
             String breedId, String breedName, LocalDate birth, Period age, String sex,
-            Boolean neutered, BigDecimal weight, Boolean vaccination, Instant createdAt, Instant updatedAt) {
+            Boolean neutered, BigDecimal weight, Boolean vaccination, Instant createdAt,
+            Instant updatedAt, String profileMediaId) {
         return PetResult.builder()
             .petId(id)
             .name(name)
@@ -61,6 +64,7 @@ public class PetResult {
             .isNeutered(neutered)
             .weight(weight)
             .basicVaccinationCompleted(vaccination)
+            .profileMediaId(profileMediaId)
             .createdAt(createdAt)
             .updatedAt(updatedAt)
             .build();
