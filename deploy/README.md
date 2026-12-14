@@ -28,7 +28,9 @@ docker compose --env-file .env -f deploy/service.yml up
 
 `.env` 는 커밋하지 않습니다. yml 에 `:-기본값` 이 있는 키는 `.env` 와 Actions 변수가 모두 없으면 그 기본값을 씁니다. `:?` 인 키는 값이 없으면 배포가 멈춥니다.
 
-이 서비스의 변수는 `SPRING_PROFILES_ACTIVE`, `MYSQL_URL`, `MYSQL_USERNAME`, `MONGODB_DATABASE`, `EUREKA_SERVER_URL`, `EUREKA_PREFER_IP_ADDRESS`, `EUREKA_INSTANCE_HOSTNAME`, `SWAGGER_ENABLED`, `SWAGGER_API_DOCS_PATH` 입니다. 비밀값으로 채우는 이름은 `MYSQL_PASSWORD`, `MONGODB_URI`, `PET_AUTH_INTERNAL_TOKEN_SECRET` 입니다.
+운영 환경의 일반 변수는 `SPRING_PROFILES_ACTIVE`, `MYSQL_URL`, `MYSQL_USERNAME`, `MONGODB_DATABASE`, `EUREKA_SERVER_URL`, `EUREKA_INSTANCE_PREFER_IP_ADDRESS`, `EUREKA_INSTANCE_HOSTNAME`, `SWAGGER_ENABLED`, `SWAGGER_API_DOCS_PATH`입니다. `MYSQL_URL`에는 데이터베이스 이름을 포함한 JDBC 주소를 넣습니다. `MYSQL_PASSWORD`, `MONGODB_URI`, `INTERNAL_JWT_SECRET`은 Secret으로 등록합니다.
+
+운영 배포에서 `INTERNAL_JWT_SECRET`이 비어 있으면 `PET_AUTH_INTERNAL_TOKEN_SECRET`을 사용합니다. `EUREKA_INSTANCE_PREFER_IP_ADDRESS`가 비어 있으면 `EUREKA_PREFER_IP_ADDRESS`를 사용합니다. 개발 배포는 기존 이름을 유지합니다. 운영 배포는 파일을 전송하기 전에 `docker compose config --quiet`로 필수 설정을 검사합니다.
 
 배포는 이 저장소의 `deploy/service.yml` 만 사용하고, 네트워크 `pawintalk-network` 에 붙습니다. 프로젝트 이름은 `deploy-service` 입니다. 바꾸려면 변수 `COMPOSE_PROJECT_NAME`, `DOCKER_NETWORK` 를 둡니다.
 

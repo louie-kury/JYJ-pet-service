@@ -20,7 +20,7 @@ public class AuthenticatedMember {
     private final byte[] key;
     private final JWSAlgorithm algorithm;
 
-    public AuthenticatedMember(@Value("${PET_AUTH_INTERNAL_TOKEN_SECRET:${pet.auth.internal-token-secret:}}") String secret) {
+    public AuthenticatedMember(@Value("${pet.auth.internal-jwt-secret:}") String secret) {
         this.key = secret.getBytes(StandardCharsets.UTF_8);
         this.algorithm = key.length >= 64 ? JWSAlgorithm.HS512
                 : key.length >= 48 ? JWSAlgorithm.HS384 : JWSAlgorithm.HS256;

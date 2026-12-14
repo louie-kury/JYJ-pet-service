@@ -30,6 +30,10 @@ spring:
       use-big-decimal-for-floats: true
       fail-on-unknown-properties: true
 
+pet:
+  auth:
+    internal-jwt-secret: ${INTERNAL_JWT_SECRET:${PET_AUTH_INTERNAL_TOKEN_SECRET:${pet.auth.internal-token-secret:}}}
+
 logging:
   pattern:
     dateformat: yyyy-MM-dd'T'HH:mm:ss.SSSXXX,Asia/Seoul
@@ -54,4 +58,4 @@ eureka:
     service-url:
       defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka/}
   instance:
-    prefer-ip-address: ${EUREKA_PREFER_IP_ADDRESS:true}
+    prefer-ip-address: ${EUREKA_INSTANCE_PREFER_IP_ADDRESS:${EUREKA_PREFER_IP_ADDRESS:true}}
