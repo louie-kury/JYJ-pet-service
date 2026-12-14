@@ -33,6 +33,15 @@ jobs:
           mongoDB_URL: ${{ vars.mongoDB_URL || secrets.mongoDB_URL }}
           MONGODB_DATABASE: ${{ vars.MONGODB_DATABASE || secrets.MONGODB_DATABASE }}
           EUREKA_SERVER_URL: ${{ vars.EUREKA_SERVER_URL || secrets.EUREKA_SERVER_URL }}
+          MYSQL_URL: ${{ vars.MYSQL_URL || secrets.MYSQL_URL }}
+          MYSQL_USERNAME: ${{ vars.MYSQL_USERNAME || secrets.MYSQL_USERNAME }}
+          MYSQL_PASSWORD: ${{ secrets.MYSQL_PASSWORD }}
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          PET_AUTH_INTERNAL_TOKEN_SECRET: ${{ secrets.PET_AUTH_INTERNAL_TOKEN_SECRET }}
+          EUREKA_PREFER_IP_ADDRESS: ${{ vars.EUREKA_PREFER_IP_ADDRESS }}
+          EUREKA_INSTANCE_HOSTNAME: ${{ vars.EUREKA_INSTANCE_HOSTNAME }}
+          SWAGGER_ENABLED: ${{ vars.SWAGGER_ENABLED }}
+          SWAGGER_API_DOCS_PATH: ${{ vars.SWAGGER_API_DOCS_PATH }}
         run: |
           set -euo pipefail
           : "${EC2_HOST:?}" "${KNOWN_HOSTS:?}"
