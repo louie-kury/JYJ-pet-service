@@ -137,13 +137,13 @@ class PetWebTest {
     }
 
     @Test
-    @DisplayName("미연동 프로필은 503을 반환하고 파일을 무시한 채 동물을 저장하지 않는다")
-    void rejectsUnverifiedMedia() throws Exception {
+    @DisplayName("프로필 미디어 ID는 상세 응답에 담아 저장한다")
+    void storesProfileMediaId() throws Exception {
         mvc.perform(post("/api/pets").header("X-Account-Id", "test-account").header("X-Internal-Token", "valid").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"루이\",\"speciesId\":\"dog\",\"sex\":\"MALE\",\"profileMediaId\":\"media\"}"))
-            .andExpect(status().isServiceUnavailable())
-            .andExpect(jsonPath("$.code").value("MEDIA_SERVICE_UNAVAILABLE"));
-        verifyNoInteractions(insert);
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.data.profileMedia.mediaId").value("media"));
+        verify(insert).createPet(any(), isNull(), eq("member-1"));
     }
 
     @Test

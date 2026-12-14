@@ -156,10 +156,11 @@ class GetPetsServiceTest {
     }
 
     @Test
-    @DisplayName("프로필 파일이 있으나 연동되지 않았다면 정상 파일처럼 응답하지 않는다")
-    void rejectsUnresolvedMedia() {
+    @DisplayName("저장된 프로필 미디어 ID를 목록에 담는다")
+    void returnsStoredProfileMedia() {
         when(pets.getPets(any())).thenReturn(PetListPage.of(List.of(pet(null, "media-1")), 1));
-        assertCode(() -> service.getPets(GetPetsQuery.of(0, 4, "owner-a")), ErrorCode.MEDIA_SERVICE_UNAVAILABLE);
+        GetPetsResult result = service.getPets(GetPetsQuery.of(0, 4, "owner-a"));
+        assertThat(result.getContent().get(0).getProfileMediaId()).isEqualTo("media-1");
     }
 
     @Test

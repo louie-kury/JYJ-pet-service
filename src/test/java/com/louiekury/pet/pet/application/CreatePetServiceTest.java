@@ -132,10 +132,11 @@ class CreatePetServiceTest {
     }
 
     @Test
-    @DisplayName("미디어 연동 전에는 프로필 ID가 있는 등록을 저장 전에 거부한다")
-    void refusesMediaWithoutPretendingItIsVerified() {
-        assertCode(() -> service.createPet(command(null, "media-1", null, null)), ErrorCode.MEDIA_SERVICE_UNAVAILABLE);
-        verifyNoInteractions(insert);
+    @DisplayName("프로필 미디어 ID가 있으면 그 값으로 등록한다")
+    void storesProfileMediaId() {
+        PetResult result = service.createPet(command(null, "media-1", null, null));
+        assertThat(result.getProfileMediaId()).isEqualTo("media-1");
+        verify(insert).createPet(any(PetResult.class), isNull(), eq("member-1"));
     }
 
     @Test
